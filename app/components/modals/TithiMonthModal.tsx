@@ -75,7 +75,7 @@ export function TithiMonthModal({
       role="dialog"
       aria-modal="true"
       aria-label="Unified Vedic Calendar and Almanac"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-[2px] sm:backdrop-blur-sm transform-gpu animate-in fade-in duration-200"
     >
       <div className="relative w-full sm:max-w-6xl h-[90dvh] sm:h-auto max-h-[90dvh] bg-[#070b16] border border-[#233152] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col font-sans animate-in fade-in sm:zoom-in-95 duration-200">
         
@@ -118,8 +118,8 @@ export function TithiMonthModal({
           </div>
         </div>
 
-        {/* Scrollable Monthly Vedic Calendar Content */}
-        <div className="flex-1 w-full min-h-0 overflow-y-auto overscroll-contain touch-pan-x touch-pan-y p-2 sm:p-4 pb-36 sm:pb-28 mb-safe [-webkit-overflow-scrolling:touch]">
+        {/* Scrollable Monthly Vedic Calendar Content (GPU Composited 60fps Scroll) */}
+        <div className="flex-1 w-full min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-y] p-2 sm:p-4 pb-36 sm:pb-28 mb-safe [-webkit-overflow-scrolling:touch] transform-gpu will-change-scroll">
           <MonthlyVedicCalendar 
             initialLocation={location} 
             onSelectDate={(d) => {

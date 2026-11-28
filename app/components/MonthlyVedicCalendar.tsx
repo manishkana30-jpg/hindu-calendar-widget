@@ -84,10 +84,10 @@ export function MonthlyVedicCalendar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedDayDetail]);
 
-  // Auto-scroll to today's row when current month/year matches today
+  // Auto-scroll to today's row when current month/year matches today (instant to prevent gesture hijacking)
   useEffect(() => {
     if (todayRowRef.current) {
-      todayRowRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      todayRowRef.current.scrollIntoView({ behavior: 'auto', block: 'nearest' });
     }
   }, [currentMonth, currentYear, activeFilterTab]);
 
@@ -339,39 +339,39 @@ export function MonthlyVedicCalendar({
       </div>
 
       {/* ── Structured Tabular List View (Vedic Almanac Table) ── */}
-      <div className="mt-3 relative w-full overflow-x-auto overscroll-x-contain touch-pan-x [-webkit-overflow-scrolling:touch] rounded-2xl border border-[#1a2542] bg-[#090e1a] shadow-xl">
-        <table className="w-full min-w-[640px] sm:min-w-full border-collapse text-left">
+      <div className="mt-3 relative w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [-webkit-overflow-scrolling:touch] rounded-2xl border border-[#1a2542] bg-[#090e1a] shadow-xl">
+        <table className="w-full min-w-[640px] sm:min-w-full border-separate border-spacing-0 text-left">
           
           {/* ── Sticky Table Column Header Row (sticky top-0 z-20) ── */}
-          <thead className="sticky top-0 z-20 bg-[#0d1424] border-b border-[#1e2d4f] text-[11px] font-bold uppercase tracking-wider text-orange-300/90 shadow-sm select-none">
+          <thead className="sticky top-0 z-20 bg-[#0d1424] text-[11px] font-bold uppercase tracking-wider text-orange-300/90 shadow-sm select-none">
             <tr>
               {/* Col 1: Date & Day (Sticky Left) */}
-              <th scope="col" className="sticky left-0 z-30 bg-[#0d1424] border-r border-[#1e2d4f] p-2.5 sm:p-3 text-center min-w-[76px] w-[76px] sm:w-[90px] whitespace-nowrap">
+              <th scope="col" className="sticky left-0 z-30 bg-[#0d1424] border-b border-r border-[#1e2d4f] p-2.5 sm:p-3 text-center min-w-[76px] w-[76px] sm:w-[90px] whitespace-nowrap">
                 <span>{t('colDateAndVara')}</span>
               </th>
 
               {/* Col 2: Paksha & Tithi */}
-              <th scope="col" className="border-r border-[#1e2d4f] p-2.5 sm:p-3 text-left min-w-[170px] w-[170px] sm:w-[195px] pl-3.5 whitespace-nowrap">
+              <th scope="col" className="border-b border-r border-[#1e2d4f] p-2.5 sm:p-3 text-left min-w-[170px] w-[170px] sm:w-[195px] pl-3.5 whitespace-nowrap">
                 <span>{t('colTithiAndPaksha')}</span>
               </th>
 
               {/* Col 3: Masa */}
-              <th scope="col" className="border-r border-[#1e2d4f] p-2.5 sm:p-3 text-left min-w-[110px] w-[110px] sm:w-[130px] pl-3.5 whitespace-nowrap">
+              <th scope="col" className="border-b border-r border-[#1e2d4f] p-2.5 sm:p-3 text-left min-w-[110px] w-[110px] sm:w-[130px] pl-3.5 whitespace-nowrap">
                 <span>{t('colMasa')}</span>
               </th>
 
               {/* Col 4: Observed & Dharma Shastra */}
-              <th scope="col" className="p-2.5 sm:p-3 text-left min-w-[240px] w-[240px] sm:min-w-[260px] pl-3.5 whitespace-nowrap">
+              <th scope="col" className="border-b border-[#1e2d4f] p-2.5 sm:p-3 text-left min-w-[240px] w-[240px] sm:min-w-[260px] pl-3.5 whitespace-nowrap">
                 <span>{t('colVratAndTyohar')}</span>
               </th>
             </tr>
           </thead>
 
           {/* ── Table Body Rows ── */}
-          <tbody className="divide-y divide-[#162038] bg-[#090e1a]">
+          <tbody className="bg-[#090e1a]">
             {displayedDays.length === 0 ? (
               <tr>
-                <td colSpan={4} className="p-8 text-center text-neutral-400 text-xs sm:text-sm">
+                <td colSpan={4} className="p-8 text-center text-neutral-400 text-xs sm:text-sm border-b border-[#162038]">
                   <div className="space-y-3">
                     <p>{language === 'hi' ? 'इस श्रेणी में इस माह कोई दिवस नहीं मिला।' : 'No entries found in this category for this month.'}</p>
                     <button
@@ -467,7 +467,7 @@ export function MonthlyVedicCalendar({
                     }`}
                   >
                     {/* ── Col 1: Date & Day (Sticky Left) ── */}
-                    <td className={`sticky left-0 z-10 bg-[#090e1a] group-hover:bg-[#10192e] border-r border-[#162038] p-2 sm:p-2.5 text-center align-middle min-w-[76px] w-[76px] sm:w-[90px] relative ${
+                    <td className={`sticky left-0 z-10 bg-[#090e1a] group-hover:bg-[#10192e] border-b border-r border-[#162038] p-2 sm:p-2.5 text-center align-middle min-w-[76px] w-[76px] sm:w-[90px] relative ${
                       isToday ? 'bg-[#151d30]' : ''
                     }`}>
                       {isToday && (
@@ -494,7 +494,7 @@ export function MonthlyVedicCalendar({
                     </td>
 
                     {/* ── Col 2: Paksha & Tithi ── */}
-                    <td className="p-2.5 sm:p-3.5 border-r border-[#162038] align-middle min-w-[170px] w-[170px] sm:w-[195px] pl-3.5">
+                    <td className="p-2.5 sm:p-3.5 border-b border-r border-[#162038] align-middle min-w-[170px] w-[170px] sm:w-[195px] pl-3.5">
                       <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                         <span className={`font-bold text-xs sm:text-sm leading-snug whitespace-nowrap ${
                           isToday ? 'text-orange-400' : isPurnima ? 'text-amber-300' : isAmavasya ? 'text-indigo-300' : isEkadashi ? 'text-emerald-300' : 'text-neutral-100'
@@ -519,7 +519,7 @@ export function MonthlyVedicCalendar({
                     </td>
 
                     {/* ── Col 3: Lunar Masa ── */}
-                    <td className="p-2.5 sm:p-3.5 border-r border-[#162038] align-middle min-w-[110px] w-[110px] sm:w-[130px] pl-3.5">
+                    <td className="p-2.5 sm:p-3.5 border-b border-r border-[#162038] align-middle min-w-[110px] w-[110px] sm:w-[130px] pl-3.5">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="text-amber-400/90 text-xs shrink-0 select-none">🌙</span>
                         <span className="text-xs sm:text-sm font-semibold text-neutral-200 whitespace-nowrap min-w-0">
@@ -534,7 +534,7 @@ export function MonthlyVedicCalendar({
                     </td>
 
                     {/* ── Col 4: Observed & Dharma Shastra Rule ── */}
-                    <td className="p-2.5 sm:p-3.5 align-middle min-w-[240px] w-[240px] sm:min-w-[260px] pl-3.5">
+                    <td className="p-2.5 sm:p-3.5 border-b border-[#162038] align-middle min-w-[240px] w-[240px] sm:min-w-[260px] pl-3.5">
                       {/* Line 1: Observance Title */}
                       <div className="flex items-center gap-1.5 flex-nowrap">
                         <span className="text-xs sm:text-sm shrink-0 select-none">{observedIcon}</span>
@@ -574,7 +574,7 @@ export function MonthlyVedicCalendar({
           }}
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-[2px] sm:backdrop-blur-sm transform-gpu animate-in fade-in duration-150"
         >
           <div className="relative w-full max-w-none sm:max-w-xl h-dvh sm:h-auto sm:max-h-[85dvh] bg-[#090e1a] border-0 sm:border border-[#233152] rounded-none sm:rounded-3xl shadow-2xl flex flex-col font-sans overflow-hidden text-left overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch]">
             

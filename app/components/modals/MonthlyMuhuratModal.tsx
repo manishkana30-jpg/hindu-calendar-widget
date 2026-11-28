@@ -85,12 +85,12 @@ export function MonthlyMuhuratModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Auto-scroll to selected or today row when modal opens
+  // Auto-scroll to selected or today row when modal opens (instant auto to avoid fighting user gestures)
   useEffect(() => {
     if (isOpen && selectedRowRef.current) {
       const timer = setTimeout(() => {
-        selectedRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 150);
+        selectedRowRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+      }, 50);
       return () => clearTimeout(timer);
     }
   }, [isOpen, viewMonthYear]);
@@ -180,7 +180,7 @@ export function MonthlyMuhuratModal({
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-[2px] sm:backdrop-blur-sm transform-gpu flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -322,24 +322,24 @@ export function MonthlyMuhuratModal({
           })}
         </div>
 
-        {/* ── 4. 2D Scrollable Table Container ── */}
-        <div className="relative flex-1 w-full overflow-x-auto overflow-y-auto overscroll-contain touch-pan-x touch-pan-y [-webkit-overflow-scrolling:touch] pb-36 sm:pb-28 mb-safe">
-          <table className="w-full min-w-[720px] border-collapse text-left">
-            <thead className="sticky top-0 z-20 bg-[#0d1424] border-b border-[#1e2d4f] text-[11px] font-bold uppercase tracking-wider text-orange-300/90 shadow-sm">
+        {/* ── 4. 2D Scrollable Table Container (GPU Composited 60fps Scroll) ── */}
+        <div className="relative flex-1 w-full overflow-x-auto overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] [-webkit-overflow-scrolling:touch] transform-gpu will-change-scroll pb-36 sm:pb-28 mb-safe">
+          <table className="w-full min-w-[720px] border-separate border-spacing-0 text-left">
+            <thead className="sticky top-0 z-20 bg-[#0d1424] text-[11px] font-bold uppercase tracking-wider text-orange-300/90 shadow-sm">
               <tr>
-                <th className="sticky left-0 z-30 bg-[#0d1424] px-3.5 py-3 whitespace-nowrap border-r border-[#162038]">
+                <th className="sticky left-0 z-30 bg-[#0d1424] px-3.5 py-3 whitespace-nowrap border-b border-r border-[#1e2d4f]">
                   {t('colDateVara')}
                 </th>
-                <th className="px-3.5 py-3 whitespace-nowrap">{t('colPurposeKarya')}</th>
-                <th className="px-3.5 py-3 whitespace-nowrap">{t('colAuspiciousWindow')}</th>
-                <th className="px-3.5 py-3 whitespace-nowrap">{t('colTithiNakshatra')}</th>
-                <th className="px-3.5 py-3 whitespace-nowrap">{t('colRahuKaalAvoid')}</th>
+                <th className="px-3.5 py-3 whitespace-nowrap border-b border-[#1e2d4f]">{t('colPurposeKarya')}</th>
+                <th className="px-3.5 py-3 whitespace-nowrap border-b border-[#1e2d4f]">{t('colAuspiciousWindow')}</th>
+                <th className="px-3.5 py-3 whitespace-nowrap border-b border-[#1e2d4f]">{t('colTithiNakshatra')}</th>
+                <th className="px-3.5 py-3 whitespace-nowrap border-b border-[#1e2d4f]">{t('colRahuKaalAvoid')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#162038] text-xs sm:text-sm">
+            <tbody className="text-xs sm:text-sm">
               {filteredDays.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-12 text-center text-slate-400 font-sans">
+                  <td colSpan={5} className="p-12 text-center text-slate-400 font-sans border-b border-[#162038]">
                     {t('noAuspiciousDaysFound')}
                   </td>
                 </tr>
@@ -365,7 +365,7 @@ export function MonthlyMuhuratModal({
                       }`}
                     >
                       {/* Col 1: Date & Vara (Pinned sticky left for stable mobile horizontal scroll) */}
-                      <td className="sticky left-0 z-10 bg-[#090e1a] group-hover/row:bg-[#11192e] px-3.5 py-3 whitespace-nowrap border-r border-[#162038]">
+                      <td className="sticky left-0 z-10 bg-[#090e1a] group-hover/row:bg-[#11192e] px-3.5 py-3 whitespace-nowrap border-b border-r border-[#162038]">
                         <div className="flex items-center gap-2.5">
                           <div className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center font-mono ${
                             item.isToday 
@@ -395,7 +395,7 @@ export function MonthlyMuhuratModal({
                       </td>
 
                       {/* Col 2: Shubh Karya / Purpose */}
-                      <td className="px-3.5 py-3">
+                      <td className="px-3.5 py-3 border-b border-[#162038]">
                         <div className="flex flex-wrap items-center gap-1.5 max-w-[280px]">
                           {(item.auspiciousActivities ?? []).map(act => (
                             <span 
@@ -430,7 +430,7 @@ export function MonthlyMuhuratModal({
                       </td>
 
                       {/* Col 3: Auspicious Time Window */}
-                      <td className="px-3.5 py-3 whitespace-nowrap font-mono text-xs font-semibold tabular-nums">
+                      <td className="px-3.5 py-3 whitespace-nowrap font-mono text-xs font-semibold tabular-nums border-b border-[#162038]">
                         {item.bestTimeWindowsString !== '—' ? (
                           <span className="text-emerald-300">
                             {item.bestTimeWindowsString}
@@ -443,7 +443,7 @@ export function MonthlyMuhuratModal({
                       </td>
 
                       {/* Col 4: Tithi & Nakshatra */}
-                      <td className="px-3.5 py-3 whitespace-nowrap text-xs">
+                      <td className="px-3.5 py-3 whitespace-nowrap text-xs border-b border-[#162038]">
                         <div className="font-semibold text-white font-devanagari">
                           {translateTerm(item.tithiName)}
                         </div>
@@ -453,7 +453,7 @@ export function MonthlyMuhuratModal({
                       </td>
 
                       {/* Col 5: Rahu Kaal (Avoid) + WhatsApp Share */}
-                      <td className="px-3.5 py-3 whitespace-nowrap text-xs">
+                      <td className="px-3.5 py-3 whitespace-nowrap text-xs border-b border-[#162038]">
                         <div className="flex items-center justify-between gap-2.5">
                           <span className="font-mono text-rose-300/80 tabular-nums">
                             {item.rahuKaalString}
