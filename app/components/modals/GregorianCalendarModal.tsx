@@ -242,7 +242,7 @@ export function GregorianCalendarModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="gregorian-modal-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-[2px] sm:backdrop-blur-sm transform-gpu animate-in fade-in duration-200"
     >
       <div className="relative w-full sm:max-w-2xl h-[85dvh] sm:h-auto max-h-[85dvh] bg-[#090e1a] border border-[#233152] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col font-sans">
         
@@ -333,8 +333,8 @@ export function GregorianCalendarModal({
           </button>
         </div>
 
-        {/* Scrollable Body: Calendar Grid + Monthly Holidays List */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3.5 sm:p-5 pb-36 sm:pb-28 mb-safe space-y-5 [-webkit-overflow-scrolling:touch]">
+        {/* Scrollable Body: Calendar Grid + Monthly Holidays List (GPU Composited 60fps Scroll) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-y] p-3.5 sm:p-5 pb-36 sm:pb-28 mb-safe space-y-5 [-webkit-overflow-scrolling:touch] transform-gpu will-change-scroll">
           
           {/* Calendar Grid Container */}
           <div className="bg-[#080d1a] border border-[#1e2942] rounded-2xl p-2.5 sm:p-4 shadow-inner">

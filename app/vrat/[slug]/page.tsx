@@ -219,15 +219,15 @@ export default async function VratHubPage({ params }: PageProps) {
             </span>
           </div>
 
-          <div className="relative w-full overflow-x-auto overscroll-contain touch-pan-x [-webkit-overflow-scrolling:touch] rounded-2xl border border-[#1e2d4f] bg-[#090e1a]/95 shadow-2xl backdrop-blur-md">
-            <table className="min-w-[620px] sm:min-w-full text-left text-xs sm:text-sm border-collapse">
-              <thead className="bg-[#0e1629] text-neutral-400 font-bold border-b border-[#1e2d4f] text-[10px] sm:text-[11px] uppercase tracking-wider font-outfit">
+          <div className="relative w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [-webkit-overflow-scrolling:touch] transform-gpu rounded-2xl border border-[#1e2d4f] bg-[#090e1a]/95 shadow-2xl backdrop-blur-md">
+            <table className="min-w-[620px] sm:min-w-full text-left text-xs sm:text-sm border-separate border-spacing-0">
+              <thead className="bg-[#0e1629] text-neutral-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider font-outfit">
                 <tr>
-                  <th className="py-3 px-4 whitespace-nowrap sticky left-0 z-30 bg-[#0e1629] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">Date &amp; Day</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Festival / Vrat</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Tithi / Paksha</th>
-                  <th className="py-3 px-4 whitespace-nowrap">Parana Fast-Breaking Window</th>
-                  <th className="py-3 px-4 whitespace-nowrap text-right">Share</th>
+                  <th className="py-3 px-4 whitespace-nowrap sticky left-0 z-30 bg-[#0e1629] border-b border-r border-[#1e2d4f] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">Date &amp; Day</th>
+                  <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f]">Festival / Vrat</th>
+                  <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f]">Tithi / Paksha</th>
+                  <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f]">Parana Fast-Breaking Window</th>
+                  <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f] text-right">Share</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#162038]">
@@ -238,7 +238,7 @@ export default async function VratHubPage({ params }: PageProps) {
                   return (
                     <tr key={index} className="hover:bg-[#11192e] transition-colors group">
                       {/* 1. Date & Day Calendar Tile */}
-                      <td className="py-3.5 px-4 whitespace-nowrap sticky left-0 z-10 bg-[#090e1a] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">
+                      <td className="py-3.5 px-4 whitespace-nowrap sticky left-0 z-10 bg-[#090e1a] border-b border-r border-[#162038] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-11 rounded-2xl flex flex-col items-center justify-center font-mono bg-[#11192e] text-white border border-[#233152] shadow-md group-hover:border-amber-500/50 group-hover:bg-[#15203a] transition-all shrink-0">
                             <span className="text-sm font-extrabold leading-none text-white">{item.date.getDate()}</span>
@@ -256,7 +256,7 @@ export default async function VratHubPage({ params }: PageProps) {
                       </td>
 
                       {/* 2. Festival / Vrat */}
-                      <td className="py-3.5 px-4 font-bold text-white">
+                      <td className="py-3.5 px-4 font-bold text-white border-b border-[#162038]">
                         <div className="text-xs sm:text-sm leading-snug">{item.name}</div>
                         {item.hindiName && (
                           <div className="text-[11px] text-amber-400/90 font-devanagari mt-0.5">{item.hindiName}</div>
@@ -264,14 +264,14 @@ export default async function VratHubPage({ params }: PageProps) {
                       </td>
 
                       {/* 3. Tithi / Paksha */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      <td className="py-3.5 px-4 whitespace-nowrap border-b border-[#162038]">
                         <span className="inline-block px-2.5 py-1 rounded-lg bg-[#16233d] border border-[#23355c] text-[11px] text-orange-300 font-mono font-medium shadow-sm">
                           {item.tithiName}
                         </span>
                       </td>
 
                       {/* 4. Parana Time Window (Clean badge without awkward text wrap) */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 border-b border-[#162038]">
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/70 text-emerald-200 border border-emerald-500/35 font-mono text-[11px] font-semibold whitespace-nowrap shadow-sm mb-1">
                           <Clock size={11} className="text-emerald-400 shrink-0" />
                           <span>{item.paranaTime}</span>
@@ -280,7 +280,7 @@ export default async function VratHubPage({ params }: PageProps) {
                       </td>
 
                       {/* 5. WhatsApp Share Action */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-right border-b border-[#162038]">
                         <a
                           href={shareUrl}
                           target="_blank"

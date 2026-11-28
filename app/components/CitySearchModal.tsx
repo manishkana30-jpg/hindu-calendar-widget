@@ -131,7 +131,7 @@ export function CitySearchModal() {
           role="dialog"
           aria-modal="true"
           aria-label="Search City Panchang"
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-fadeIn"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-[2px] sm:backdrop-blur-sm transform-gpu animate-fadeIn"
           onClick={() => setIsOpen(false)}
         >
           <div
@@ -273,8 +273,8 @@ export function CitySearchModal() {
               </div>
             )}
 
-            {/* City List Body */}
-            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-1.5 divide-y divide-[#162038]/40">
+            {/* City List Body (GPU Composited 60fps Scroll) */}
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] transform-gpu will-change-scroll p-3 sm:p-4 space-y-1.5 divide-y divide-[#162038]/40">
               {filteredCities.length === 0 ? (
                 <div className="text-center py-12 text-neutral-400">
                   <Compass size={28} className="mx-auto mb-2 opacity-40 text-orange-400" />

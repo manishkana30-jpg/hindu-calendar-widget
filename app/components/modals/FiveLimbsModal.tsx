@@ -63,7 +63,7 @@ export function FiveLimbsModal({ isOpen, onClose, panchang, initialLimb = 'tithi
       }}
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-[2px] sm:backdrop-blur-sm transform-gpu animate-in fade-in duration-200"
     >
       <div className="relative w-full sm:max-w-2xl h-[85dvh] sm:h-auto max-h-[85dvh] bg-[#090e1a] border border-[#233152] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col font-sans">
         
@@ -122,9 +122,9 @@ export function FiveLimbsModal({ isOpen, onClose, panchang, initialLimb = 'tithi
           </div>
         </div>
 
-        {/* ── Scrollable Limb Content ── */}
+        {/* ── Scrollable Limb Content (GPU Composited 60fps Scroll) ── */}
         <div 
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 pb-28 sm:pb-20 mb-safe space-y-4 [-webkit-overflow-scrolling:touch]"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-y] p-4 sm:p-6 pb-28 sm:pb-20 mb-safe space-y-4 [-webkit-overflow-scrolling:touch] transform-gpu will-change-scroll"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
 

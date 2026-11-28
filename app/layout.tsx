@@ -184,7 +184,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark scroll-smooth w-full max-w-full overflow-x-hidden" suppressHydrationWarning>
+    <html lang="en" className="dark w-full max-w-full overflow-x-clip" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#090e1a" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -216,7 +216,7 @@ export default function RootLayout({
           strategy="afterInteractive"
         />
       </head>
-      <body className={`${outfit.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} font-sans bg-neutral-950 text-neutral-100 antialiased min-h-dvh w-full max-w-full overflow-x-hidden touch-pan-y selection:bg-orange-500/30 selection:text-orange-200 pb-[env(safe-area-inset-bottom)]`}>
+      <body className={`${outfit.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} font-sans bg-neutral-950 text-neutral-100 antialiased min-h-dvh w-full max-w-full overflow-x-clip touch-pan-y selection:bg-orange-500/30 selection:text-orange-200 pb-[env(safe-area-inset-bottom)]`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

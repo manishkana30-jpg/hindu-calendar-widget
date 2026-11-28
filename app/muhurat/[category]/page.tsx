@@ -285,15 +285,15 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                     No auspicious dates recommended this month due to astrological restrictions (e.g., Khar Maas, Tara Asta, or Chaturmas).
                   </div>
                 ) : (
-                  <div className="relative w-full overflow-x-auto overscroll-contain touch-pan-x [-webkit-overflow-scrolling:touch] rounded-2xl border border-[#1a2542] bg-[#090e1a]">
-                    <table className="min-w-[620px] sm:min-w-full text-left text-xs sm:text-sm border-collapse">
-                      <thead className="bg-[#0b1222] text-neutral-400 font-bold border-b border-[#162038] text-[10px] sm:text-[11px] uppercase tracking-wider font-outfit">
+                  <div className="relative w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [-webkit-overflow-scrolling:touch] transform-gpu rounded-2xl border border-[#1a2542] bg-[#090e1a]">
+                    <table className="min-w-[620px] sm:min-w-full text-left text-xs sm:text-sm border-separate border-spacing-0">
+                      <thead className="bg-[#0b1222] text-neutral-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider font-outfit">
                         <tr>
-                          <th className="py-3 px-4 whitespace-nowrap sticky left-0 z-30 bg-[#0d1424] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">Date &amp; Day</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Tithi &amp; Nakshatra</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Shubh Daytime Windows</th>
-                          <th className="py-3 px-4 whitespace-nowrap">Rahu Kaal (Avoid)</th>
-                          <th className="py-3 px-4 whitespace-nowrap text-right">Share</th>
+                          <th className="py-3 px-4 whitespace-nowrap sticky left-0 z-30 bg-[#0d1424] border-b border-r border-[#162038] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">Date &amp; Day</th>
+                          <th className="py-3 px-4 whitespace-nowrap border-b border-[#162038]">Tithi &amp; Nakshatra</th>
+                          <th className="py-3 px-4 whitespace-nowrap border-b border-[#162038]">Shubh Daytime Windows</th>
+                          <th className="py-3 px-4 whitespace-nowrap border-b border-[#162038]">Rahu Kaal (Avoid)</th>
+                          <th className="py-3 px-4 whitespace-nowrap border-b border-[#162038] text-right">Share</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#162038]">
@@ -308,7 +308,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                           return (
                             <tr key={dIdx} className="hover:bg-[#11192e] transition-colors group">
                               {/* 1. Date & Day Calendar Tile */}
-                              <td className="py-3.5 px-4 whitespace-nowrap sticky left-0 z-10 bg-[#090e1a] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">
+                              <td className="py-3.5 px-4 whitespace-nowrap sticky left-0 z-10 bg-[#090e1a] border-b border-r border-[#162038] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">
                                 <div className="flex items-center gap-3">
                                   <div className="w-11 h-11 rounded-2xl flex flex-col items-center justify-center font-mono bg-[#11192e] text-white border border-[#233152] shadow-md group-hover:border-amber-500/50 group-hover:bg-[#15203a] transition-all shrink-0">
                                     <span className="text-sm font-extrabold leading-none text-white">{String(day.dayNumber).padStart(2, '0')}</span>
@@ -326,7 +326,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                               </td>
 
                               {/* 2. Tithi & Nakshatra */}
-                              <td className="py-3.5 px-4">
+                              <td className="py-3.5 px-4 border-b border-[#162038]">
                                 <div className="font-bold text-white font-devanagari text-xs sm:text-sm leading-snug">
                                   {day.tithiName}
                                 </div>
@@ -349,7 +349,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                               </td>
 
                               {/* 3. Shubh Daytime Windows (Each slot is its own cleanly formatted pill) */}
-                              <td className="py-3.5 px-4">
+                              <td className="py-3.5 px-4 border-b border-[#162038]">
                                 <div className="flex flex-wrap items-center gap-1.5 max-w-sm">
                                   {timeSlots.map((slot, sIdx) => (
                                     <span
@@ -364,7 +364,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                               </td>
 
                               {/* 4. Rahu Kaal Avoidance */}
-                              <td className="py-3.5 px-4 whitespace-nowrap">
+                              <td className="py-3.5 px-4 whitespace-nowrap border-b border-[#162038]">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-950/40 text-rose-300 border border-rose-500/30 font-mono text-[11px] whitespace-nowrap">
                                   <ShieldAlert size={12} className="text-rose-400 shrink-0" />
                                   <span>{day.rahuKaal}</span>
@@ -372,7 +372,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                               </td>
 
                               {/* 5. WhatsApp Share Action */}
-                              <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                              <td className="py-3.5 px-4 whitespace-nowrap text-right border-b border-[#162038]">
                                 <a
                                   href={shareUrl}
                                   target="_blank"

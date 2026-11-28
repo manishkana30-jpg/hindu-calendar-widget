@@ -67,7 +67,7 @@ export function PWAInstallModal({ isOpen, onClose, onDirectInstall, deferredProm
       }}
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-[2px] sm:backdrop-blur-sm transform-gpu animate-in fade-in duration-200"
     >
       <div className="relative w-full sm:max-w-xl h-[85dvh] sm:h-auto max-h-[85dvh] bg-[#090e1a] border border-[#233152] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col font-sans overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch]">
         
@@ -122,8 +122,8 @@ export function PWAInstallModal({ isOpen, onClose, onDirectInstall, deferredProm
           ))}
         </div>
 
-        {/* Content & Guides */}
-        <div className="p-5 md:p-6 space-y-5 overflow-y-auto max-h-[70vh]">
+        {/* Content & Guides (GPU Composited 60fps Scroll) */}
+        <div className="p-5 md:p-6 space-y-5 overflow-y-auto overscroll-y-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] transform-gpu will-change-scroll max-h-[70vh]">
           
           {/* Direct Trigger Action Button */}
           {activePlatform !== 'ios' && (

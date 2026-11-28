@@ -51,7 +51,7 @@ export function PanchakModal({ isOpen, onClose, location }: Props) {
       }}
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-[2px] sm:backdrop-blur-sm transform-gpu animate-in fade-in duration-200"
     >
       <div className="relative w-full sm:max-w-5xl h-[85dvh] sm:h-auto max-h-[85dvh] bg-[#090e1a] border border-[#233152] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col font-sans">
         
@@ -87,8 +87,8 @@ export function PanchakModal({ isOpen, onClose, location }: Props) {
           </button>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 md:p-6 pb-36 sm:pb-28 mb-safe space-y-5 [-webkit-overflow-scrolling:touch]">
+        {/* Scrollable Content (GPU Composited 60fps Scroll) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-y] p-4 md:p-6 pb-36 sm:pb-28 mb-safe space-y-5 [-webkit-overflow-scrolling:touch] transform-gpu will-change-scroll">
           
           {/* Active Status Alert Banner */}
           <div className={`p-4 rounded-2xl border flex items-center justify-between gap-4 text-xs ${
@@ -213,54 +213,54 @@ export function PanchakModal({ isOpen, onClose, location }: Props) {
               </div>
             </div>
 
-            <div className="relative w-full overflow-x-auto overscroll-contain touch-pan-x touch-pan-y [-webkit-overflow-scrolling:touch] rounded-2xl border border-[#1e2942] bg-[#0c1222]">
-              <table className="min-w-[620px] sm:min-w-full text-left text-xs">
-                <thead className="bg-[#11192e] text-neutral-300 border-b border-[#1e2942]">
+            <div className="relative w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [-webkit-overflow-scrolling:touch] transform-gpu rounded-2xl border border-[#1e2942] bg-[#0c1222]">
+              <table className="min-w-[620px] sm:min-w-full text-left text-xs border-separate border-spacing-0">
+                <thead className="bg-[#11192e] text-neutral-300">
                   <tr>
-                    <th className="p-3 font-bold sticky left-0 z-20 bg-[#11192e] shadow-[4px_0_8px_rgba(0,0,0,0.4)]">#</th>
-                    <th className="p-3 font-bold">Panchak Type</th>
-                    <th className="p-3 font-bold">Starts (Date & Time)</th>
-                    <th className="p-3 font-bold">Ends (Date & Time)</th>
-                    <th className="p-3 font-bold">Commencing Day</th>
-                    <th className="p-3 font-bold">Auspiciousness</th>
-                    <th className="p-3 font-bold">Brief Shastra Effect</th>
+                    <th className="p-3 font-bold sticky left-0 z-20 bg-[#11192e] border-b border-r border-[#1e2942] shadow-[4px_0_8px_rgba(0,0,0,0.4)]">#</th>
+                    <th className="p-3 font-bold border-b border-[#1e2942]">Panchak Type</th>
+                    <th className="p-3 font-bold border-b border-[#1e2942]">Starts (Date & Time)</th>
+                    <th className="p-3 font-bold border-b border-[#1e2942]">Ends (Date & Time)</th>
+                    <th className="p-3 font-bold border-b border-[#1e2942]">Commencing Day</th>
+                    <th className="p-3 font-bold border-b border-[#1e2942]">Auspiciousness</th>
+                    <th className="p-3 font-bold border-b border-[#1e2942]">Brief Shastra Effect</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#18233c] text-neutral-300">
+                <tbody className="text-neutral-300">
                   {yearPanchaks.map((panchak, idx) => (
                     <tr key={panchak.id} className="hover:bg-[#141d33] transition-colors">
-                      <td className="p-3 font-mono text-neutral-400 font-bold sticky left-0 z-10 bg-[#0c1222] shadow-[4px_0_8px_rgba(0,0,0,0.4)]">
+                      <td className="p-3 font-mono text-neutral-400 font-bold sticky left-0 z-10 bg-[#0c1222] border-b border-r border-[#18233c] shadow-[4px_0_8px_rgba(0,0,0,0.4)]">
                         {idx + 1}
                       </td>
-                        <td className="p-3 font-bold text-white whitespace-nowrap">
-                          {panchak.typeHindi}
-                        </td>
-                        <td className="p-3 font-mono text-neutral-200 whitespace-nowrap">
-                          {panchak.startDate} ({panchak.startTime})
-                        </td>
-                        <td className="p-3 font-mono text-neutral-200 whitespace-nowrap">
-                          {panchak.endDate} ({panchak.endTime})
-                        </td>
-                        <td className="p-3 whitespace-nowrap text-amber-400 font-medium">
-                          {panchak.weekday}
-                        </td>
-                        <td className="p-3 whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                            panchak.auspiciousness === 'Auspicious' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
-                            panchak.auspiciousness === 'Neutral' ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40' :
-                            'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                          }`}>
-                            {panchak.auspiciousness}
-                          </span>
-                        </td>
-                        <td className="p-3 text-[11px] text-neutral-300 min-w-[200px]">
-                          {isHindi ? panchak.briefEffects.hindi : panchak.briefEffects.english}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                      <td className="p-3 font-bold text-white whitespace-nowrap border-b border-[#18233c]">
+                        {panchak.typeHindi}
+                      </td>
+                      <td className="p-3 font-mono text-neutral-200 whitespace-nowrap border-b border-[#18233c]">
+                        {panchak.startDate} ({panchak.startTime})
+                      </td>
+                      <td className="p-3 font-mono text-neutral-200 whitespace-nowrap border-b border-[#18233c]">
+                        {panchak.endDate} ({panchak.endTime})
+                      </td>
+                      <td className="p-3 whitespace-nowrap text-amber-400 font-medium border-b border-[#18233c]">
+                        {panchak.weekday}
+                      </td>
+                      <td className="p-3 whitespace-nowrap border-b border-[#18233c]">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                          panchak.auspiciousness === 'Auspicious' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
+                          panchak.auspiciousness === 'Neutral' ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40' :
+                          'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                        }`}>
+                          {panchak.auspiciousness}
+                        </span>
+                      </td>
+                      <td className="p-3 text-[11px] text-neutral-300 min-w-[200px] border-b border-[#18233c]">
+                        {isHindi ? panchak.briefEffects.hindi : panchak.briefEffects.english}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             </div>
 
         </div>

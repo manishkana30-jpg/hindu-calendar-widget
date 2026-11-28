@@ -718,7 +718,7 @@ export function HinduPanchangWidget({
         <div className="absolute bottom-0 left-1/3 w-96 h-96 rounded-full bg-[radial-gradient(circle,_rgba(20,184,166,0.08)_0%,_transparent_70%)] pointer-events-none -z-0" />
         
         {/* ── Consolidated Top Control Bar ── */}
-        <div className="flex items-center justify-between gap-1 sm:gap-2 p-1.5 sm:p-2 bg-gradient-to-r from-[#0b1224]/90 via-[#0e162d]/90 to-[#0b1224]/90 backdrop-blur-xl rounded-2xl border border-amber-500/25 text-xs relative z-30 mb-2.5 shadow-md w-full overflow-x-auto no-scrollbar">
+        <div className="flex items-center justify-between gap-1 sm:gap-2 p-1.5 sm:p-2 bg-gradient-to-r from-[#0b1224]/90 via-[#0e162d]/90 to-[#0b1224]/90 backdrop-blur-xl rounded-2xl border border-amber-500/25 text-xs relative z-30 mb-2.5 shadow-md w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] no-scrollbar">
           {/* Left Group: Location / GPS Selector & Share Button */}
           <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0">
             {/* 1. City Dropdown with Compact 3-Letter City Code */}
