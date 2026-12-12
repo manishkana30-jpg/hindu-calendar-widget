@@ -94,7 +94,7 @@ export function NotificationSettingsModal({
       const loc = getSavedLocationState();
       setLocationState(loc);
 
-      // Compute live 5-line floating morning notification preview for active location
+      // Compute live 4-line floating morning notification preview for active location
       const activeLoc = currentLocation || loc.location;
       const preview = computeDailyMorningNotification(new Date(), activeLoc);
       setPreviewPayload(preview);
@@ -560,10 +560,10 @@ export function NotificationSettingsModal({
         <div className="mb-5">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Live Lock-Screen Floating Format (All-in-One 5-Line Card)
+              Live Lock-Screen Floating Format (All-in-One 4-Line Card)
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#131e33] text-amber-400 border border-[#203154]">
-              5 Lines + Actions
+              4 Lines + Actions
             </span>
           </div>
 
@@ -579,10 +579,10 @@ export function NotificationSettingsModal({
               <span className="text-[10px] text-neutral-400">Sunrise {previewPayload?.sunriseTimeFormatted || '06:00'}</span>
             </div>
 
-            {/* Notification Body Simulation (Preformatted 5-line text) */}
+            {/* Notification Body Simulation (Preformatted 4-line text) */}
             <div className="text-xs sm:text-[13px] font-mono leading-relaxed text-neutral-200 whitespace-pre-line break-words">
               {floatingPreview?.body || (
-                `✨ Tithi: ${currentTithiName} (upto 09:20 PM)\n⚠️ Rahu Kaal: 09:15 AM–10:45 AM\n⚡ Shubh (Abhijit): 11:45 AM–12:33 PM\n🛡️ Panchak: Free • Next: 14 Dec 2026\n☀️ Sun: 06:19 AM–05:57 PM`
+                `✨ Tithi: ${currentTithiName} (upto 09:20 PM)\n⚠️ Rahu Kaal: 09:15 AM–10:45 AM\n⚡ Shubh (Abhijit): 11:45 AM–12:33 PM\n🛡️ Panchak: Free • Next: 14 Dec 2026`
               )}
             </div>
 
@@ -601,7 +601,7 @@ export function NotificationSettingsModal({
             <Info size={14} className="text-amber-400 flex-shrink-0 mt-0.5" />
             <div>
               <strong className="text-neutral-300">All-in-One Lock-Screen Floating Card:</strong>
-              {' '}Delivered once per day at local sunrise. Compact 5-line summary features current Tithi, exact End Time, Auspicious Muhurats (Abhijit), Rahu Kaal, Panchak status, and Sunrise/Sunset with direct action buttons. Persistent and peaceful lock-screen docking.
+              {' '}Delivered once per day at local sunrise. Compact 4-line summary features current Tithi, exact End Time, Rahu Kaal, Auspicious Muhurats (Abhijit), and Panchak status/upcoming date with direct action buttons. Persistent and peaceful lock-screen docking.
             </div>
           </div>
         </div>

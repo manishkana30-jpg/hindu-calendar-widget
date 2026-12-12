@@ -2,7 +2,7 @@
  * Test Push Dispatch Route
  * POST /api/push/test
  *
- * Dispatches the formatted 5-line all-in-one floating lock-screen
+ * Dispatches the formatted 4-line all-in-one floating lock-screen
  * notification card directly to the testing device subscription.
  */
 

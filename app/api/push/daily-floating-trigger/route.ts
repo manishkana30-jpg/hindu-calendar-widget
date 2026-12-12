@@ -3,7 +3,7 @@
  * POST /api/push/daily-floating-trigger
  * GET /api/push/daily-floating-trigger
  *
- * Dispatches the 5-line all-in-one floating lock-screen summary notification
+ * Dispatches the 4-line all-in-one floating lock-screen summary notification
  * to all active registered subscribers across Android, iOS PWA, and Desktop.
  */
 
@@ -104,7 +104,7 @@ async function handleDispatch(req: NextRequest) {
       keys: record.keys
     };
 
-    // Extract panchang data using user coordinates and format 5-line floating card
+    // Extract panchang data using user coordinates and format 4-line floating card
     const dailyData = extractDailyPanchangData(now, userLoc);
     const floatingPayload = buildDailyFloatingPayload(dailyData);
 

@@ -100,16 +100,11 @@ export function buildDailyFloatingPayload(data: DailyPanchangData): DailyFloatin
   const line4Raw = `🛡️ Panchak: ${panchakDisplay}`;
   const line4 = clampLine(line4Raw, 48);
 
-  // Line 5: ☀️ Sun: {SunRise}–{SunSet}
-  const line5Raw = `☀️ Sun: ${data.sunrise}–${data.sunset}`;
-  const line5 = clampLine(line5Raw, 40);
-
   const lines = [
     line1,
     line2,
     line3,
-    line4,
-    line5
+    line4
   ];
 
   const body = lines.join('\n');

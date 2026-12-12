@@ -59,13 +59,13 @@ async function runAudit() {
   console.log(`Total Body Length: ${payload.options.body.length} chars\n`);
 
   assert(payload.title.length <= 38 && !payload.title.endsWith('…'), 'Title is <= 38 characters and untruncated', `Got "${payload.title}" (${payload.title.length})`);
-  assert(lines.length === 5, 'Notification body has all 5 glanceable lines without blank separators', `Got ${lines.length}`);
+  assert(lines.length === 4, 'Notification body has 4 glanceable lines without Sun/blank separators', `Got ${lines.length}`);
   assert(lines[0].startsWith('✨ Tithi:') && lines[0].length <= 54, 'Line 1 formats Tithi cleanly (<= 54 chars)', `Got "${lines[0]}" (${lines[0].length})`);
   assert(lines[1] === '⚠️ Rahu Kaal: 09:15 AM–10:45 AM', 'Line 2 displays dedicated full Rahu Kaal window without truncation', `Got "${lines[1]}"`);
   assert(lines[2].startsWith('⚡ Shubh (Abhijit):') && lines[2].length <= 45, 'Line 3 formats Auspicious Muhurat cleanly (<= 45 chars)', `Got "${lines[2]}" (${lines[2].length})`);
   assert(lines[3] === '🛡️ Panchak: Free • Next: 03 Nov 2026', 'Line 4 displays upcoming Panchak date when no Panchak is active', `Got "${lines[3]}"`);
-  assert(lines[4] === '☀️ Sun: 06:19 AM–05:57 PM', 'Line 5 displays Sunrise and Sunset cleanly', `Got "${lines[4]}"`);
-  assert(payload.options.body.length <= 185, 'Total Body Length fits lock-screen notification budget cleanly', `Got ${payload.options.body.length}`);
+  assert(!payload.options.body.includes('☀️ Sun:'), 'Surya Udaya / Sun line is omitted');
+  assert(payload.options.body.length <= 165, 'Total Body Length fits lock-screen notification budget cleanly', `Got ${payload.options.body.length}`);
 
   // Options verification
   assert(payload.options.tag === 'daily-tithi-panchang', 'Canonical Tag is "daily-tithi-panchang"');
@@ -98,13 +98,13 @@ async function runAudit() {
     const dateLines = datePayload.options.body.split('\n');
 
     assert(datePayload.title.length <= 38 && !datePayload.title.endsWith('…'), `Date ${dateLabel} title <= 38 chars & untruncated (${datePayload.title})`);
-    assert(dateLines.length === 5, `Date ${dateLabel} has 5 compact lines without blanks`);
+    assert(dateLines.length === 4, `Date ${dateLabel} has 4 compact lines without Sun/blanks`);
     assert(dateLines[0].startsWith('✨ Tithi:') && dateLines[0].length <= 54, `Date ${dateLabel} Line 1 <= 54 chars (${dateLines[0].length})`);
     assert(dateLines[1].startsWith('⚠️ Rahu Kaal:') && !dateLines[1].endsWith('…') && dateLines[1].length <= 45, `Date ${dateLabel} Line 2 has untruncated Rahu Kaal (${dateLines[1]})`);
     assert(dateLines[2].startsWith('⚡ Shubh') && dateLines[2].length <= 45, `Date ${dateLabel} Line 3 <= 45 chars (${dateLines[2].length})`);
     assert(dateLines[3].includes(expectedSub) && dateLines[3].length <= 48, `Date ${dateLabel} Line 4 (${expectActivePanchak ? 'Active' : 'Upcoming'} Panchak) includes "${expectedSub}" (${dateLines[3]})`);
-    assert(dateLines[4].startsWith('☀️ Sun:') && dateLines[4].length <= 40, `Date ${dateLabel} Line 5 <= 40 chars (${dateLines[4].length})`);
-    assert(datePayload.options.body.length <= 185, `Date ${dateLabel} Total body <= 185 chars (${datePayload.options.body.length})`);
+    assert(!datePayload.options.body.includes('☀️ Sun:'), `Date ${dateLabel} omits Sun line`);
+    assert(datePayload.options.body.length <= 165, `Date ${dateLabel} Total body <= 165 chars (${datePayload.options.body.length})`);
   }
 
   // ── TEST 3: VAPID Status & Safe Validation ──────────────────────────────────
