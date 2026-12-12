@@ -582,7 +582,7 @@ export function NotificationSettingsModal({
             {/* Notification Body Simulation (Preformatted 5-line text) */}
             <div className="text-xs sm:text-[13px] font-mono leading-relaxed text-neutral-200 whitespace-pre-line break-words">
               {floatingPreview?.body || (
-                `🪔 ${currentTithiName} (${festivalOrVratName || 'Daily Panchang'})\n⏳ Tithi ends today at 09:20 PM\n\n🟢 Auspicious (Abhijit): 11:45 AM – 12:33 PM\n🔴 Inauspicious (Rahu): 09:15 AM – 10:45 AM\n🛡️ Panchak: Free • ☀️ Sun: 06:19 AM – 05:57 PM`
+                `✨ Tithi: ${currentTithiName} (upto 09:20 PM)\n⚠️ Rahu Kaal: 09:15 AM–10:45 AM\n⚡ Shubh (Abhijit): 11:45 AM–12:33 PM\n🛡️ Panchak: Free • Next: 14 Dec 2026\n☀️ Sun: 06:19 AM–05:57 PM`
               )}
             </div>
 

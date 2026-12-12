@@ -414,16 +414,17 @@ export async function triggerImmediateNotificationTest(): Promise<{
       }
 
       if (sub) {
+        const currentLoc = getSavedLocationState().location;
         let pushRes = await fetch('/api/push/test', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ subscription: sub })
+          body: JSON.stringify({ subscription: sub, location: currentLoc })
         });
         if (!pushRes.ok && pushRes.status === 404) {
           pushRes = await fetch('/api/push/daily-trigger', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subscription: sub, isTest: true })
+            body: JSON.stringify({ subscription: sub, location: currentLoc, isTest: true })
           });
         }
         if (pushRes.ok) {

@@ -6,7 +6,7 @@
  * with strict character and line budget compliance (preventing OS truncation).
  */
 
-import { calculatePanchang, LocationCoordinates } from '../vedic-astronomy';
+import { calculatePanchang, LocationCoordinates, resolveTimezoneOffset } from '../vedic-astronomy';
 import { getFestivalForDate } from '../festivals';
 import { getActivePanchakStatus } from '../dharmashastra-rules';
 
@@ -24,6 +24,7 @@ export interface DailyPanchangData {
   rahuStart: string;
   rahuEnd: string;
   panchakStatus: string;
+  nextPanchakDate?: string;
   sunrise: string;
   sunset: string;
 }
@@ -70,26 +71,45 @@ function clampLine(text: string, maxLen: number): string {
  * budgets without truncation on Android, iOS Web Push, and Windows.
  */
 export function buildDailyFloatingPayload(data: DailyPanchangData): DailyFloatingPayloadResult {
-  // Title (Max 38 chars)
-  const titleRaw = `🌸 Daily Tithi • ${data.vara}, ${data.day} ${data.month}`;
+  // Title (Max 38 chars) — strip any parenthetical script suffix so date never truncates
+  const cleanVara = (data.vara || 'Panchang').split('(')[0].trim();
+  const titleRaw = `🌸 Daily Tithi • ${cleanVara}, ${data.day} ${data.month}`;
   const title = clampLine(titleRaw, 38);
 
-  // Line 1: ✨ Tithi: {TithiName} (upto {EndTime})
-  const line1Raw = `✨ Tithi: ${data.tithiName} (upto ${data.tithiEndTime})`;
-  const line1 = clampLine(line1Raw, 48);
+  // Line 1: ✨ Tithi: {TithiName} (upto {EndTime}) — compact next-day date prefix so end time never clips
+  const compactTithiEnd = (data.tithiEndTime || '')
+    .replace(/^[A-Za-z]{3},\s+/, '')
+    .replace(/\s*•\s*/, ', ');
+  const line1Raw = `✨ Tithi: ${data.tithiName} (upto ${compactTithiEnd})`;
+  const line1 = clampLine(line1Raw, 54);
 
-  // Line 2: ⚡ Shubh: {Start}–{End} • ⚠️ Rahu: {Start}–{End}
-  const line2Raw = `⚡ Shubh: ${data.auspiciousStart}–${data.auspiciousEnd} • ⚠️ Rahu: ${data.rahuStart}–${data.rahuEnd}`;
-  const line2 = clampLine(line2Raw, 52);
+  // Line 2: ⚠️ Rahu Kaal: {Start}–{End} (Dedicated 2nd line, zero truncation)
+  const line2Raw = `⚠️ Rahu Kaal: ${data.rahuStart}–${data.rahuEnd}`;
+  const line2 = clampLine(line2Raw, 45);
 
-  // Line 3: 🛡️ Panchak: {Status} • ☀️ Sun: {SunRise}–{SunSet}
-  const line3Raw = `🛡️ Panchak: ${data.panchakStatus} • ☀️ Sun: ${data.sunrise}–${data.sunset}`;
-  const line3 = clampLine(line3Raw, 48);
+  // Line 3: ⚡ Shubh ({Name}): {Start}–{End}
+  const auspiciousLabel = data.auspiciousName?.trim() || 'Abhijit';
+  const line3Raw = `⚡ Shubh (${auspiciousLabel}): ${data.auspiciousStart}–${data.auspiciousEnd}`;
+  const line3 = clampLine(line3Raw, 45);
+
+  // Line 4: 🛡️ Panchak: Active type or Free • Next: {UpcomingPanchakDate}
+  let panchakDisplay = (data.panchakStatus || 'Free').trim();
+  if (panchakDisplay.toLowerCase() === 'free' && data.nextPanchakDate) {
+    panchakDisplay = `Free • Next: ${data.nextPanchakDate}`;
+  }
+  const line4Raw = `🛡️ Panchak: ${panchakDisplay}`;
+  const line4 = clampLine(line4Raw, 48);
+
+  // Line 5: ☀️ Sun: {SunRise}–{SunSet}
+  const line5Raw = `☀️ Sun: ${data.sunrise}–${data.sunset}`;
+  const line5 = clampLine(line5Raw, 40);
 
   const lines = [
     line1,
     line2,
-    line3
+    line3,
+    line4,
+    line5
   ];
 
   const body = lines.join('\n');
@@ -125,14 +145,18 @@ export function extractDailyPanchangData(
   date: Date,
   location: LocationCoordinates
 ): DailyPanchangData {
+  const tzHours = resolveTimezoneOffset(date, location);
+  const localDate = new Date(date.getTime() + tzHours * 3600000);
+
   const panchang = calculatePanchang(date, location);
   const festival = getFestivalForDate(date, location);
 
-  // Short month abbreviation e.g. "Oct"
+  // Short month abbreviation & day in the user's timezone e.g. "Dec", 12
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const month = monthNames[date.getMonth()];
-  const day = date.getDate();
-  const vara = panchang.vaar?.name || 'Shanivara';
+  const month = monthNames[localDate.getUTCMonth()];
+  const day = localDate.getUTCDate();
+  const rawVara = panchang.vaar?.name || 'Shanivara';
+  const vara = rawVara.split('(')[0].trim();
 
   const tithi = panchang.instantaneousTithi || panchang.tithi;
   const tithiName = tithi?.name || 'Amavasya';
@@ -144,7 +168,7 @@ export function extractDailyPanchangData(
     significance = parts[0].trim();
   }
 
-  const isNextDay = tithi?.endDate ? (tithi.endDate.getDate() !== date.getDate()) : false;
+  const isNextDay = tithi?.endDate ? (tithi.endDate.getDate() !== localDate.getUTCDate()) : false;
   const tithiEndRelative = isNextDay ? 'tomorrow' : 'today';
   const tithiEndTime = tithi?.endTime || '09:20 PM';
 
@@ -157,8 +181,13 @@ export function extractDailyPanchangData(
   const rahuStart = rahu?.start || '09:15 AM';
   const rahuEnd = rahu?.end || '10:45 AM';
 
-  const panchakInfo = getActivePanchakStatus(date);
-  const panchakStatus = panchakInfo.isActive && panchakInfo.panchak ? panchakInfo.panchak.type : 'Free';
+  const panchakInfo = getActivePanchakStatus(date, location.ianaTimezone || 'Asia/Kolkata');
+  const nextPanchakDate = !panchakInfo.isActive && panchakInfo.nextPanchak?.startDate
+    ? panchakInfo.nextPanchak.startDate
+    : undefined;
+  const panchakStatus = panchakInfo.isActive && panchakInfo.panchak
+    ? `${panchakInfo.panchak.type} (till ${panchakInfo.panchak.endDate.replace(/\s+\d{4}$/, '')})`
+    : (nextPanchakDate ? `Free • Next: ${nextPanchakDate}` : 'Free');
 
   const sunrise = panchang.sunrise || '06:19 AM';
   const sunset = panchang.sunset || '05:57 PM';
@@ -177,6 +206,7 @@ export function extractDailyPanchangData(
     rahuStart,
     rahuEnd,
     panchakStatus,
+    nextPanchakDate,
     sunrise,
     sunset
   };

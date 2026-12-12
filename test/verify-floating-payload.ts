@@ -33,7 +33,7 @@ async function runAudit() {
   // ── TEST 1: Exact Notification Structure & Template Verification ─────────────
   console.log('▸ 1. Verifying Canonical Example Budget & Formatting:');
   const sampleData: DailyPanchangData = {
-    vara: 'Shanivara',
+    vara: 'Shanivara (शनिवार)',
     day: '10',
     month: 'Oct',
     tithiName: 'Krishna Amavasya',
@@ -46,6 +46,7 @@ async function runAudit() {
     rahuStart: '09:15 AM',
     rahuEnd: '10:45 AM',
     panchakStatus: 'Free',
+    nextPanchakDate: '03 Nov 2026',
     sunrise: '06:19 AM',
     sunset: '05:57 PM'
   };
@@ -57,12 +58,14 @@ async function runAudit() {
   lines.forEach((l, idx) => console.log(`Line ${idx + 1}: ${l} (${l.length} chars)`));
   console.log(`Total Body Length: ${payload.options.body.length} chars\n`);
 
-  assert(payload.title.length <= 38, 'Title is strictly <= 38 characters', `Got ${payload.title.length}`);
-  assert(lines.length === 3, 'Notification body has exactly 3 glanceable lines without blank separators', `Got ${lines.length}`);
-  assert(lines[0].length <= 50, 'Line 1 is strictly <= 50 characters', `Got ${lines[0].length}`);
-  assert(lines[1].length <= 55, 'Line 2 is strictly <= 55 characters', `Got ${lines[1].length}`);
-  assert(lines[2].length <= 50, 'Line 3 is strictly <= 50 characters', `Got ${lines[2].length}`);
-  assert(payload.options.body.length <= 150, 'Total Body Length fits mobile lock screens without truncation', `Got ${payload.options.body.length}`);
+  assert(payload.title.length <= 38 && !payload.title.endsWith('…'), 'Title is <= 38 characters and untruncated', `Got "${payload.title}" (${payload.title.length})`);
+  assert(lines.length === 5, 'Notification body has all 5 glanceable lines without blank separators', `Got ${lines.length}`);
+  assert(lines[0].startsWith('✨ Tithi:') && lines[0].length <= 54, 'Line 1 formats Tithi cleanly (<= 54 chars)', `Got "${lines[0]}" (${lines[0].length})`);
+  assert(lines[1] === '⚠️ Rahu Kaal: 09:15 AM–10:45 AM', 'Line 2 displays dedicated full Rahu Kaal window without truncation', `Got "${lines[1]}"`);
+  assert(lines[2].startsWith('⚡ Shubh (Abhijit):') && lines[2].length <= 45, 'Line 3 formats Auspicious Muhurat cleanly (<= 45 chars)', `Got "${lines[2]}" (${lines[2].length})`);
+  assert(lines[3] === '🛡️ Panchak: Free • Next: 03 Nov 2026', 'Line 4 displays upcoming Panchak date when no Panchak is active', `Got "${lines[3]}"`);
+  assert(lines[4] === '☀️ Sun: 06:19 AM–05:57 PM', 'Line 5 displays Sunrise and Sunset cleanly', `Got "${lines[4]}"`);
+  assert(payload.options.body.length <= 185, 'Total Body Length fits lock-screen notification budget cleanly', `Got ${payload.options.body.length}`);
 
   // Options verification
   assert(payload.options.tag === 'daily-tithi-panchang', 'Canonical Tag is "daily-tithi-panchang"');
@@ -75,27 +78,33 @@ async function runAudit() {
   assert(payload.options.badge === '/icons/badge-72x72.png', 'Badge points to /icons/badge-72x72.png');
 
   // ── TEST 2: Multi-Date Astronomical Extraction ───────────────────────────────
-  console.log('\n▸ 2. Verifying Real Astronomical Panchang Extraction across Dates:');
+  console.log('\n▸ 2. Verifying Real Astronomical Panchang Extraction across Dates (Non-Panchak & Active Panchak):');
   const testDates = [
-    new Date('2026-10-10T06:00:00Z'), // October Amavasya
-    new Date('2026-11-08T06:00:00Z'), // Diwali season
-    new Date('2026-08-15T06:00:00Z'), // Monsoon Bhadrapada
-    new Date('2026-03-03T06:00:00Z'), // Lunar Eclipse day
+    { date: new Date('2026-12-12T06:00:00Z'), expectActivePanchak: false, expectedSub: 'Next: 14 Dec 2026' },
+    { date: new Date('2026-12-16T06:00:00Z'), expectActivePanchak: true, expectedSub: 'Raja Panchak (till 19 Dec)' },
+    { date: new Date('2026-10-10T06:00:00Z'), expectActivePanchak: false, expectedSub: 'Next:' },
+    { date: new Date('2026-11-08T06:00:00Z'), expectActivePanchak: false, expectedSub: 'Next:' },
+    { date: new Date('2026-08-15T06:00:00Z'), expectActivePanchak: false, expectedSub: 'Next:' },
+    { date: new Date('2026-03-03T06:00:00Z'), expectActivePanchak: false, expectedSub: 'Next:' }
   ];
 
   const loc = PRESET_LOCATIONS[0]; // New Delhi
 
-  for (const date of testDates) {
+  for (const testCase of testDates) {
+    const { date, expectActivePanchak, expectedSub } = testCase;
+    const dateLabel = date.toISOString().slice(0, 10);
     const extracted = extractDailyPanchangData(date, loc);
     const datePayload = buildDailyFloatingPayload(extracted);
     const dateLines = datePayload.options.body.split('\n');
 
-    assert(datePayload.title.length <= 38, `Date ${date.toISOString().slice(0, 10)} title <= 38 chars (${datePayload.title.length})`);
-    assert(dateLines.length === 3, `Date ${date.toISOString().slice(0, 10)} has 3 compact lines without blanks`);
-    assert(dateLines[0].length <= 50, `Date ${date.toISOString().slice(0, 10)} Line 1 <= 50 chars (${dateLines[0].length})`);
-    assert(dateLines[1].length <= 55, `Date ${date.toISOString().slice(0, 10)} Line 2 <= 55 chars (${dateLines[1].length})`);
-    assert(dateLines[2].length <= 50, `Date ${date.toISOString().slice(0, 10)} Line 3 <= 50 chars (${dateLines[2].length})`);
-    assert(datePayload.options.body.length <= 150, `Date ${date.toISOString().slice(0, 10)} Total body <= 150 chars (${datePayload.options.body.length})`);
+    assert(datePayload.title.length <= 38 && !datePayload.title.endsWith('…'), `Date ${dateLabel} title <= 38 chars & untruncated (${datePayload.title})`);
+    assert(dateLines.length === 5, `Date ${dateLabel} has 5 compact lines without blanks`);
+    assert(dateLines[0].startsWith('✨ Tithi:') && dateLines[0].length <= 54, `Date ${dateLabel} Line 1 <= 54 chars (${dateLines[0].length})`);
+    assert(dateLines[1].startsWith('⚠️ Rahu Kaal:') && !dateLines[1].endsWith('…') && dateLines[1].length <= 45, `Date ${dateLabel} Line 2 has untruncated Rahu Kaal (${dateLines[1]})`);
+    assert(dateLines[2].startsWith('⚡ Shubh') && dateLines[2].length <= 45, `Date ${dateLabel} Line 3 <= 45 chars (${dateLines[2].length})`);
+    assert(dateLines[3].includes(expectedSub) && dateLines[3].length <= 48, `Date ${dateLabel} Line 4 (${expectActivePanchak ? 'Active' : 'Upcoming'} Panchak) includes "${expectedSub}" (${dateLines[3]})`);
+    assert(dateLines[4].startsWith('☀️ Sun:') && dateLines[4].length <= 40, `Date ${dateLabel} Line 5 <= 40 chars (${dateLines[4].length})`);
+    assert(datePayload.options.body.length <= 185, `Date ${dateLabel} Total body <= 185 chars (${datePayload.options.body.length})`);
   }
 
   // ── TEST 3: VAPID Status & Safe Validation ──────────────────────────────────
