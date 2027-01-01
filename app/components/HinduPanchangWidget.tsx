@@ -279,17 +279,21 @@ function formatShortenedTithi(tithiIndex: number, lang: SupportedLanguage = 'en'
 export interface HinduPanchangWidgetProps {
   initialLocation?: LocationCoordinates;
   initialData?: PanchangData | any;
+  initialTimestamp?: number;
   initialCity?: CityConfig;
   isCityPage?: boolean;
   initialLanguage?: SupportedLanguage;
+  hideHeaderInstallButton?: boolean;
 }
 
 export function HinduPanchangWidget({
   initialLocation,
   initialData,
+  initialTimestamp,
   initialCity,
   isCityPage = false,
   initialLanguage,
+  hideHeaderInstallButton = false,
 }: HinduPanchangWidgetProps) {
   // Resolve location from initialCity (typed CityConfig), initialLocation, or default New Delhi
   const resolvedInitialLocation: LocationCoordinates = initialCity
@@ -348,9 +352,24 @@ export function HinduPanchangWidget({
   } = usePanchang({
     initialLocation: selectedLocation,
     initialData,
+    initialTimestamp,
     isLiveMode: true,
     localeCode
   });
+
+  useEffect(() => {
+    // Support optional ?date=YYYY-MM-DD deep-link on /calendar while keeping SSR static/ISR clean
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const dateParam = params.get('date')?.trim();
+      if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+        const [y, m, d] = dateParam.split('-').map(Number);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          setDateFromInput(dateParam);
+        }
+      }
+    }
+  }, [setDateFromInput]);
 
   useEffect(() => {
     // If locked to a dedicated city page route or initialCity is provided, preserve that city
@@ -359,6 +378,41 @@ export function HinduPanchangWidget({
       setSelectedLocation(targetLoc);
       setObserver(targetLoc);
       return;
+    }
+
+    // Support optional ?city=slug deep-link without forcing dynamic route rendering
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const cityParam = params.get('city')?.trim().toLowerCase();
+      if (cityParam) {
+        const matchedCity = CITIES.find(
+          (c) => c.slug.toLowerCase() === cityParam || c.name.toLowerCase() === cityParam
+        );
+        if (matchedCity) {
+          const targetLoc: LocationCoordinates = {
+            name: matchedCity.name,
+            country: matchedCity.country,
+            latitude: matchedCity.latitude,
+            longitude: matchedCity.longitude,
+            timezone: matchedCity.timezone,
+            ianaTimezone: matchedCity.ianaTimezone,
+            regionName: matchedCity.state,
+          };
+          setSelectedLocation(targetLoc);
+          setObserver(targetLoc);
+          setLocationSource('dropdown');
+          return;
+        }
+        const matchedPreset = PRESET_LOCATIONS.find(
+          (loc) => loc.name.toLowerCase().includes(cityParam)
+        );
+        if (matchedPreset) {
+          setSelectedLocation(matchedPreset);
+          setObserver(matchedPreset);
+          setLocationSource('dropdown');
+          return;
+        }
+      }
     }
 
     // On client mount, check localStorage for saved user coordinates
@@ -846,8 +900,8 @@ export function HinduPanchangWidget({
             {/* 5. Global Language Dropdown */}
             <LanguageDropdown />
 
-            {/* 6. Install App Button (only when not installed) */}
-            <PWAInstallButton />
+            {/* 6. Install App Button (hidden if page header provides compact InstallAppButton) */}
+            {!hideHeaderInstallButton && <PWAInstallButton />}
           </div>
         </div>
 

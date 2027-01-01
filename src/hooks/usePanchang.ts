@@ -283,6 +283,7 @@ export interface UsePanchangOptions {
   initialLocation?: LocationCoordinates;
   initialDate?: Date;
   initialData?: PanchangData;
+  initialTimestamp?: number;
   isLiveMode?: boolean;
   localeCode?: string;
 }
@@ -320,7 +321,9 @@ export function usePanchang(options: UsePanchangOptions = {}): PanchangState {
     () => options.isLiveMode !== undefined ? options.isLiveMode : true
   );
   const [selectedDate, setSelectedDateState] = useState<Date>(
-    () => options.initialDate || new Date()
+    () =>
+      options.initialDate ||
+      (options.initialTimestamp !== undefined ? new Date(options.initialTimestamp) : new Date())
   );
 
   // Auto-sync reactive engine with dual-trigger sunrise & tithi conclusion, visibility listeners, drift mitigation
@@ -335,7 +338,8 @@ export function usePanchang(options: UsePanchangOptions = {}): PanchangState {
     isLiveMode,
     customDate: selectedDate,
     elevationMeters: observerLocation.elevation || 0,
-    initialData: options.initialData
+    initialData: options.initialData,
+    initialTimestamp: options.initialTimestamp
   });
 
   // Effective Target Instant (live clock or user-selected calendar inspection date)

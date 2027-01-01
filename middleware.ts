@@ -111,6 +111,6 @@ export const config = {
      * - Metadata and public icons/manifests
      * - Static media extensions
      */
-    '/((?!api|_next/static|_next/image|favicon\\.ico|icons|videos|images|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest|xml|txt|mp4|webm|vtt)).*)',
+    '/((?!api|_next/static|_next/image|favicon\\.ico|sw\\.js|icons|videos|images|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest|xml|txt|mp4|webm|vtt)).*)',
   ],
 };

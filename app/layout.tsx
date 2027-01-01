@@ -4,6 +4,7 @@ import Script from 'next/script';
 import { Outfit, Space_Grotesk, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
+import { PwaRegister } from './components/PwaRegister';
 import { NotificationNavigationHandler } from './components/NotificationNavigationHandler';
 import { ClientNotificationScheduler } from './components/ClientNotificationScheduler';
 import { FloatingAlertBanner } from './components/FloatingAlertBanner';
@@ -53,15 +54,14 @@ export const metadata: Metadata = {
   authors: [{ name: 'Daily Tithi Research Team' }],
   creator: 'Daily Tithi',
   publisher: 'Daily Tithi',
-  manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/icon-192.svg',
-    apple: '/icons/icon-192x192.png',
+    icon: '/icons/icon-192.png',
+    apple: '/icons/apple-touch-icon.png',
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
     title: 'Daily Tithi',
+    statusBarStyle: 'default',
   },
   openGraph: {
     type: 'website',
@@ -138,31 +138,6 @@ const jsonLd = {
       publisher: { '@id': 'https://dailytithi.com/#organization' },
     },
     {
-      '@type': 'WebApplication',
-      '@id': 'https://dailytithi.com/#webapp',
-      name: 'Daily Tithi',
-      url: 'https://dailytithi.com',
-      applicationCategory: ['LifestyleApplication', 'ReferenceApplication'],
-      operatingSystem: 'All',
-      inLanguage: ['en', 'hi'],
-      isAccessibleForFree: true,
-      featureList: [
-        'City-specific Sunrise and Sunset adjusted Tithi end-times',
-        'Live Rahu Kaal, Yamaganda, Gulika Kaal, and Abhijit Muhurat',
-        'Day and Night Choghadiya timing tables',
-        'Dharma Shastra rules for Ekadashi and Vrat Parana windows',
-        'Bilingual English and Hindi interface',
-      ],
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'INR',
-      },
-      subjectOf: { '@id': 'https://dailytithi.com/#demo-video' },
-      publisher: { '@id': 'https://dailytithi.com/#organization' },
-      creator: { '@id': 'https://dailytithi.com/#organization' },
-    },
-    {
       '@type': 'VideoObject',
       '@id': 'https://dailytithi.com/#demo-video',
       name: 'Daily Tithi — Real-Time Sunrise-Adjusted Vedic Panchang & Muhurat Demo',
@@ -186,11 +161,6 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark w-full max-w-full overflow-x-clip" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#090e1a" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Daily Tithi" />
-        <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
         <meta name="copyright" content="Daily Tithi. All Rights Reserved." />
         <meta name="author" content="Daily Tithi Research & Astrometry" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -224,6 +194,7 @@ export default function RootLayout({
           }}
         />
         <LanguageProvider>
+          <PwaRegister />
           <Suspense fallback={null}>
             <NotificationNavigationHandler />
           </Suspense>

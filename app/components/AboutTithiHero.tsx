@@ -65,10 +65,10 @@ export function AboutTithiHero({ hasPoster = true }: AboutTithiHeroProps) {
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <Link
-              href="/"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-[0_6px_20px_rgba(245,158,11,0.28)] transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#090e1a]"
+              href="/calendar"
+              className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-[0_6px_22px_rgba(245,158,11,0.34)] transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#090e1a]"
             >
-              <span>{isHindi ? 'आज का लाइव पंचांग देखें' : 'Check Today’s Live Tithi'}</span>
+              <span>{isHindi ? 'पंचांग कैलेंडर खोलें' : 'Open Calendar'}</span>
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
 

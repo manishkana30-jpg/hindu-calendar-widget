@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 export type DeepLinkView = 'muhurat' | 'calendar' | 'default';
 
@@ -21,6 +21,8 @@ export interface NotificationAlertData {
  */
 export function useNotificationNavigation() {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const retryTimerRef = useRef<NodeJS.Timeout | null>(null);
   const activeViewRef = useRef<DeepLinkView | null>(null);
   const [notificationAlert, setNotificationAlert] = useState<NotificationAlertData | null>(null);
@@ -90,6 +92,13 @@ export function useNotificationNavigation() {
     const notifAlertParam = searchParams.get('notif_alert');
     const titleParam = searchParams.get('title') || searchParams.get('notif_title');
     const bodyParam = searchParams.get('body') || searchParams.get('notif_body');
+    const viewParam = searchParams.get('view');
+
+    if (pathname === '/' && (notifAlertParam || titleParam || bodyParam || viewParam)) {
+      const qs = searchParams.toString();
+      router.replace(qs ? `/calendar?${qs}` : '/calendar');
+      return;
+    }
 
     if (notifAlertParam || titleParam || bodyParam) {
       setNotificationAlert({
@@ -100,12 +109,11 @@ export function useNotificationNavigation() {
 
       // Clean query parameters so refreshing does not keep reopening the modal
       if (typeof window !== 'undefined') {
-        const cleanPath = window.location.pathname || '/';
+        const cleanPath = window.location.pathname || '/calendar';
         window.history.replaceState(null, '', cleanPath);
       }
     }
 
-    const viewParam = searchParams.get('view');
     if (viewParam === 'muhurat') {
       triggerView('muhurat');
     } else if (viewParam === 'calendar') {
@@ -118,7 +126,7 @@ export function useNotificationNavigation() {
         retryTimerRef.current = null;
       }
     };
-  }, [searchParams, triggerView]);
+  }, [pathname, router, searchParams, triggerView]);
 
   // 2. Service Worker postMessage Listener (For Warm / Background Tabs)
   useEffect(() => {

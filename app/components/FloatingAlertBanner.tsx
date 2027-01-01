@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import { Bell, Loader2, Share, X, Sparkles } from 'lucide-react';
 import { useSmartOnboarding } from '@/src/hooks/useSmartOnboarding';
 import { useLanguage } from '@/src/context/LanguageContext';
@@ -21,6 +22,7 @@ export interface FloatingAlertBannerProps {
  * - Prompts user clearly: "Get tomorrow's Tithi & Rahu Kaal alert at 6:00 AM every morning."
  */
 export function FloatingAlertBanner({ className = '' }: FloatingAlertBannerProps) {
+  const pathname = usePathname();
   const { t } = useLanguage();
   const {
     isReady,
@@ -32,6 +34,11 @@ export function FloatingAlertBanner({ className = '' }: FloatingAlertBannerProps
     startOnboarding,
     dismissIosTooltip
   } = useSmartOnboarding();
+
+  // Keep "/" editorial About Tithi page free of floating utility overlays
+  if (pathname === '/') {
+    return null;
+  }
 
   // 1. Never render prematurely while the hook is verifying subscription state
   if (!isReady) {

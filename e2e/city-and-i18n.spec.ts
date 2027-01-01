@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('City Selector & Multilingual i18n E2E Tests', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/calendar');
     await page.waitForLoadState('networkidle');
   });
 

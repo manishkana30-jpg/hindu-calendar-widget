@@ -1,56 +1,39 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Daily Tithi - Live Vedic Panchang & Hindu Calendar',
+    name: 'Daily Tithi — Live Vedic Panchang Calendar',
     short_name: 'Daily Tithi',
-    description: 'High-Precision Vedic Panchang with live Ishta Kaal, 8-Pahar segmentation, real-time Muhurats, and Dharmashastra determination rules.',
-    start_url: '/?source=pwa',
+    description:
+      'Sunrise-adjusted Vedic Panchang, Tithi, Rahu Kaal, Choghadiya, and Shubh Muhurat calendar.',
+    start_url: '/calendar?source=pwa',
     scope: '/',
-    id: '/?source=pwa',
+    id: '/calendar',
     display: 'standalone',
-    background_color: '#090e1a',
+    orientation: 'portrait',
+    background_color: '#050811',
     theme_color: '#090e1a',
-    orientation: 'any',
     prefer_related_applications: false,
     icons: [
       {
-        src: '/icons/icon-192x192.png',
+        src: '/icons/icon-192.png',
         sizes: '192x192',
         type: 'image/png',
-        purpose: 'any'
+        purpose: 'any',
       },
       {
-        src: '/icons/icon-512x512.png',
+        src: '/icons/icon-512.png',
         sizes: '512x512',
         type: 'image/png',
-        purpose: 'maskable'
+        purpose: 'any',
       },
       {
-        src: '/icons/icon-512x512.png',
+        src: '/icons/icon-maskable-512.png',
         sizes: '512x512',
         type: 'image/png',
-        purpose: 'any'
+        purpose: 'maskable',
       },
-      {
-        src: '/icon-192.svg',
-        sizes: '192x192',
-        type: 'image/svg+xml',
-        purpose: 'any'
-      },
-      {
-        src: '/icon-512.svg',
-        sizes: '512x512',
-        type: 'image/svg+xml',
-        purpose: 'maskable'
-      },
-      {
-        src: '/icon-512.svg',
-        sizes: '512x512',
-        type: 'image/svg+xml',
-        purpose: 'any'
-      }
     ],
-    categories: ['utilities', 'lifestyle', 'productivity']
+    categories: ['utilities', 'lifestyle', 'productivity'],
   };
 }

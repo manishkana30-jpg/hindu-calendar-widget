@@ -52,7 +52,7 @@ export function AdSlot({
   const activeSlotId = adSlotId || DEFAULT_SLOTS[slot];
 
   useEffect(() => {
-    if (adPushedRef.current) return;
+    if (!activeSlotId || adPushedRef.current) return;
     try {
       if (typeof window !== 'undefined') {
         window.adsbygoogle = window.adsbygoogle || [];
@@ -63,7 +63,7 @@ export function AdSlot({
     } catch (err) {
       console.debug('[AdSlot] adsbygoogle push notice:', err);
     }
-  }, []);
+  }, [activeSlotId]);
 
   const generalInquiryMessage = encodeURIComponent(
     'Namaste! I would like to inquire about advertising / sponsorship space on the Vedic Panchang web app. Please share available slots, audience reach, and pricing.'

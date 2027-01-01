@@ -13,6 +13,8 @@ import {
   Compass,
   Sparkles,
   ArrowRight,
+  Calculator,
+  Calendar,
 } from 'lucide-react';
 import { useLanguage } from '@/src/context/LanguageContext';
 import { ALL_THIRTY_TITHIS, ABOUT_TITHI_FAQS } from '@/src/lib/about-tithi-data';
@@ -102,7 +104,138 @@ export function AboutTithiGuideSections() {
         </div>
       </section>
 
-      {/* ── Section 2: All 30 Tithis — Shukla Paksha & Krishna Paksha Table ── */}
+      {/* ── Section 2: How Daily Tithi Calculates Your Timings (Methodology, Ghati/Pala & Lunisolar Months) ── */}
+      <section
+        aria-labelledby="methodology-heading"
+        className="p-5 sm:p-8 rounded-3xl bg-gradient-to-br from-[#170b04]/90 via-[#0d1528]/95 to-[#090e1a]/95 border border-orange-500/30 shadow-xl backdrop-blur-md space-y-5"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-orange-500/15 border border-orange-500/35 flex items-center justify-center text-orange-400 shrink-0">
+            <Calculator size={20} aria-hidden="true" />
+          </div>
+          <div>
+            <span className="text-[11px] font-mono text-orange-400 tracking-wider uppercase font-semibold">
+              {isHindi ? 'खंड 2 • गणना पद्धति एवं खगोलशास्त्र' : 'Section 2 • Computational Methodology'}
+            </span>
+            <h2
+              id="methodology-heading"
+              className="font-outfit text-xl sm:text-2xl font-extrabold text-white tracking-tight"
+            >
+              {isHindi
+                ? 'डेली तिथि आपका स्थानीय पंचांग कैसे गणना करता है'
+                : 'How Daily Tithi Calculates Your Timings'}
+            </h2>
+          </div>
+        </div>
+
+        <p className="text-xs sm:text-sm md:text-base text-neutral-300 leading-relaxed">
+          {isHindi
+            ? 'डेली तिथि हर शहर के अक्षांश, देशांतर और वायुमंडलीय अपवर्तन के आधार पर स्विस एफेमेरिस (DE431) व लहिरी अयनांश से सूर्य-चंद्र भोगांश निकालता है। भारत में पूर्व से पश्चिम के बीच सूर्योदय में 30–45 मिनट का अंतर होने के कारण स्थानीय उदया तिथि, राहु काल और चौघड़िया प्रत्येक नगर के लिए अलग निकलते हैं।'
+            : 'Daily Tithi evaluates Swiss Ephemeris (DE431) planetary longitudes paired with Nirayana Lahiri (Chitra Paksha) Ayanamsa and your exact city coordinates. Because sunrise shifts by 30 to 45+ minutes across Indian longitudes—and even more internationally—every Udaya Tithi, Rahu Kaal, Choghadiya, and Ishta Kaal is computed dynamically for your local horizon.'}
+        </p>
+
+        {/* Sexagesimal Ghati / Pala / Vipala Reference Table */}
+        <div>
+          <h3 className="text-sm sm:text-base font-bold text-white mb-2.5 font-outfit">
+            {isHindi
+              ? 'षष्ट्यंश वैदिक काल गणना: 60 घटी, 3,600 पल, 2,16,000 विपल'
+              : 'Sexagesimal Vedic Timekeeping: 60 Ghati, 3,600 Pala & 216,000 Vipala'}
+          </h3>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={isHindi ? 'वैदिक समय इकाइयों की तालिका' : 'Vedic timekeeping units table'}
+            className="relative w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] [-webkit-overflow-scrolling:touch] rounded-2xl border border-[#1a2542] bg-[#070b16]"
+          >
+            <table className="w-full min-w-[540px] sm:min-w-full text-left border-separate border-spacing-0 text-xs sm:text-sm">
+              <caption className="sr-only">
+                {isHindi
+                  ? 'अहोरात्र, घटी, पल और विपल की मानक समयावधि'
+                  : 'Sexagesimal subdivisions of one Vedic Ahoratra from Ghati to Vipala'}
+              </caption>
+              <thead>
+                <tr className="text-neutral-300 font-mono bg-[#0d1424]">
+                  <th
+                    scope="col"
+                    className="sticky left-0 z-20 bg-[#0d1424] py-2.5 px-3 border-b border-r border-[#233152] shadow-[4px_0_8px_rgba(0,0,0,0.4)]"
+                  >
+                    {isHindi ? 'वैदिक इकाई' : 'Vedic Unit'}
+                  </th>
+                  <th scope="col" className="py-2.5 px-3 border-b border-[#233152]">
+                    {isHindi ? 'विभाजन' : 'Subdivision'}
+                  </th>
+                  <th scope="col" className="py-2.5 px-3 border-b border-[#233152]">
+                    {isHindi ? 'आधुनिक समय' : 'Standard Equivalent'}
+                  </th>
+                  <th scope="col" className="py-2.5 px-3 border-b border-[#233152]">
+                    {isHindi ? 'दैनिक कुल' : 'Daily Total'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="text-neutral-200 tabular-nums">
+                <tr>
+                  <th scope="row" className="sticky left-0 z-10 bg-[#090e1a] py-2.5 px-3 font-semibold text-orange-300 border-b border-r border-[#16213a] shadow-[4px_0_8px_rgba(0,0,0,0.4)] text-left">
+                    1 Ahoratra
+                  </th>
+                  <td className="py-2.5 px-3 font-mono border-b border-[#16213a]">Sunrise to Sunrise</td>
+                  <td className="py-2.5 px-3 border-b border-[#16213a]">~24 Hours</td>
+                  <td className="py-2.5 px-3 font-mono border-b border-[#16213a]">1 Cycle</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="sticky left-0 z-10 bg-[#090e1a] py-2.5 px-3 font-semibold text-orange-300 border-b border-r border-[#16213a] shadow-[4px_0_8px_rgba(0,0,0,0.4)] text-left">
+                    1 Ghati (Nadi)
+                  </th>
+                  <td className="py-2.5 px-3 font-mono border-b border-[#16213a]">1/60th Ahoratra</td>
+                  <td className="py-2.5 px-3 border-b border-[#16213a]">24 Minutes</td>
+                  <td className="py-2.5 px-3 font-mono border-b border-[#16213a]">60 Ghatis</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="sticky left-0 z-10 bg-[#090e1a] py-2.5 px-3 font-semibold text-orange-300 border-b border-r border-[#16213a] shadow-[4px_0_8px_rgba(0,0,0,0.4)] text-left">
+                    1 Pala (Vighati)
+                  </th>
+                  <td className="py-2.5 px-3 font-mono border-b border-[#16213a]">1/60th Ghati</td>
+                  <td className="py-2.5 px-3 border-b border-[#16213a]">24 Seconds</td>
+                  <td className="py-2.5 px-3 font-mono border-b border-[#16213a]">3,600 Palas</td>
+                </tr>
+                <tr>
+                  <th scope="row" className="sticky left-0 z-10 bg-[#090e1a] py-2.5 px-3 font-semibold text-orange-300 border-b border-r border-[#16213a] shadow-[4px_0_8px_rgba(0,0,0,0.4)] text-left">
+                    1 Vipala
+                  </th>
+                  <td className="py-2.5 px-3 font-mono border-b border-[#16213a]">1/60th Pala</td>
+                  <td className="py-2.5 px-3 border-b border-[#16213a]">0.4 Seconds</td>
+                  <td className="py-2.5 px-3 font-mono border-b border-[#16213a]">216,000 Vipalas</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Amanta vs Purnimanta & Adhika Masa */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#0c1324] border border-orange-500/25">
+            <h3 className="text-sm sm:text-base font-bold text-orange-300 mb-2 font-outfit">
+              {isHindi ? 'अमान्त बनाम पूर्णिमान्त मास पद्धति' : 'Amanta vs. Purnimanta Month Systems'}
+            </h3>
+            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+              {isHindi
+                ? 'दक्षिण व पश्चिम भारत (महाराष्ट्र, गुजरात, कर्नाटक, तमिलनाडु) में अमान्त प्रणाली प्रचलित है जहाँ मास अमावस्या पर पूर्ण होता है। उत्तर भारत (यूपी, बिहार, राजस्थान, एमपी) में पूर्णिमान्त प्रणाली प्रचलित है जहाँ मास पूर्णिमा पर पूर्ण होता है।'
+                : 'Southern and Western India follow the Amanta calendar (lunar month ends on Amavasya), while Northern India predominantly observes the Purnimanta system (month begins after Purnima with Krishna Paksha and closes on the next Purnima).'}
+            </p>
+          </div>
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#0c1324] border border-purple-500/25">
+            <h3 className="text-sm sm:text-base font-bold text-purple-300 mb-2 font-outfit">
+              {isHindi ? 'अधिक मास (पुरुषोत्तम मास) समन्वय' : 'Adhika Masa (Leap Month) Alignment'}
+            </h3>
+            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+              {isHindi
+                ? 'सौर वर्ष (~365.25 दिन) और 12 चंद्र मास (~354.36 दिन) के ~11 दिनों के अंतर को संतुलित करने हेतु, जिस चंद्र मास में कोई सूर्य संक्रांति नहीं होती, उसे लगभग हर 32.5 मास में अधिक मास घोषित किया जाता है।'
+                : 'Because 12 lunar months (~354.36 days) trail the solar tropical year (~365.25 days) by ~11 days annually, any lunar month passing without a Surya Sankranti becomes an intercalary Adhika Masa roughly every 32.5 months.'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Section 3: All 30 Tithis — Shukla Paksha & Krishna Paksha Table ── */}
       <section
         aria-labelledby="thirty-tithis-heading"
         className="p-5 sm:p-8 rounded-3xl bg-[#090e1a]/95 border border-[#1d2b4c] shadow-2xl backdrop-blur-md"
@@ -110,7 +243,7 @@ export function AboutTithiGuideSections() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
           <div>
             <span className="text-[11px] font-mono text-amber-400 tracking-wider uppercase font-semibold">
-              {isHindi ? 'खंड 2 • सम्पूर्ण 30 चंद्र तिथियाँ' : 'Section 2 • Complete Lunar Almanac'}
+              {isHindi ? 'खंड 3 • सम्पूर्ण 30 चंद्र तिथियाँ' : 'Section 3 • Complete Lunar Almanac'}
             </span>
             <h2
               id="thirty-tithis-heading"
@@ -236,7 +369,7 @@ export function AboutTithiGuideSections() {
           </div>
           <div>
             <span className="text-[11px] font-mono text-emerald-400 tracking-wider uppercase font-semibold">
-              {isHindi ? 'खंड 3 • धर्मशास्त्र एवं भू-खगोल' : 'Section 3 • Dharma Shastra & City Astronomy'}
+              {isHindi ? 'खंड 4 • धर्मशास्त्र एवं मुहूर्त नियम' : 'Section 4 • Dharma Shastra & Muhurat Rules'}
             </span>
             <h2
               id="dharmashastra-sunrise-heading"
@@ -289,22 +422,22 @@ export function AboutTithiGuideSections() {
           <div className="p-4 sm:p-5 rounded-2xl bg-[#0b1223] border border-[#1d2b4c]">
             <h3 className="text-sm sm:text-base font-bold text-sky-300 mb-2 flex items-center gap-2 font-outfit">
               <Compass size={16} aria-hidden="true" />
-              <span>{isHindi ? 'स्विस एफेमेरिस एवं स्थानीय क्षितिज गणना' : 'Swiss Ephemeris City Precision'}</span>
+              <span>{isHindi ? 'राहु काल, अभिजीत मुहूर्त व 8-खंड चौघड़िया' : 'Rahu Kaal, Abhijit Muhurat & 8-Fold Choghadiya'}</span>
             </h3>
             <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
               {isHindi
-                ? 'स्टैटिक छपे हुए कैलेंडर केवल एक नगर (जैसे उज्जैन या दिल्ली) का समय देते हैं। डेली तिथि आपके अक्षांश-देशांतर और वायुमंडलीय अपवर्तन (refraction) से स्थानीय सूर्योदय निकालकर सटीक राहु काल और चौघड़िया दिखाता है।'
-                : 'Static printed almanacs assume one reference city. Daily Tithi runs topocentric Swiss Ephemeris physics with atmospheric horizon refraction for your exact coordinates—computing local Sunrise, Sunset, Dina Mana, Rahu Kaal, and Choghadiya on your device.'}
+                ? 'वास्तविक दिनमान (सूर्योदय से सूर्यास्त) को 8 बराबर भागों में बाँटकर राहु काल और दिन का चौघड़िया (अमृत, शुभ, लाभ, चर, रोग, काल, उद्वेग) निकलते हैं। दिनमान को 15 मुहूर्तों में बाँटने पर मध्याह्न का 8वाँ मुहूर्त अत्यंत शुभ अभिजीत मुहूर्त कहलाता है।'
+                : 'Daily Tithi divides exact local Dina Mana (Sunrise to Sunset) into 8 equal segments for Rahu Kaal and daytime Choghadiya (Amrit, Shubh, Labh, Char, Rog, Kaal, Udveg) and Ratri Mana into 8 nocturnal segments, while dividing Dina Mana by 15 isolates the central 8th Abhijit Muhurat.'}
             </p>
           </div>
         </div>
 
         <div className="mt-5 pt-4 border-t border-emerald-500/20 flex flex-wrap items-center gap-3 text-xs">
           <Link
-            href="/"
+            href="/calendar"
             className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 font-semibold hover:underline underline-offset-4"
           >
-            <span>{isHindi ? 'अपना शहर चुनकर लाइव तिथि देखें' : 'Select your city on Live Panchang'}</span>
+            <span>{isHindi ? 'अपना शहर चुनकर लाइव पंचांग खोलें' : 'Open Live Panchang Calendar for Your City'}</span>
             <ArrowRight size={13} aria-hidden="true" />
           </Link>
           <span className="text-neutral-600" aria-hidden="true">•</span>
@@ -394,6 +527,32 @@ export function AboutTithiGuideSections() {
               </div>
             );
           })}
+        </div>
+      </section>
+      {/* ── Bottom Live Calendar CTA ── */}
+      <section
+        aria-label={isHindi ? 'लाइव तिथि कैलेंडर खोलें' : 'Open Live Tithi Calendar'}
+        className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#1f1004]/95 via-[#11192e]/95 to-[#1c0d04]/95 border border-amber-500/35 text-center space-y-4 shadow-[0_0_35px_rgba(245,158,11,0.12)]"
+      >
+        <h2 className="font-outfit text-lg sm:text-2xl font-extrabold text-white">
+          {isHindi
+            ? 'अपने शहर का आज का सटीक पंचांग देखने के लिए तैयार हैं?'
+            : 'Ready to Check Today’s Live Sunrise-Adjusted Panchang?'}
+        </h2>
+        <p className="text-xs sm:text-sm text-neutral-300 max-w-xl mx-auto">
+          {isHindi
+            ? 'लाइव उदया तिथि, नक्षत्र, राहु काल, चौघड़िया और शुभ मुहूर्त देखने के लिए पंचांग कैलेंडर खोलें।'
+            : 'Launch the live interactive Vedic calendar for Udaya Tithi, Nakshatra, Rahu Kaal, Choghadiya, Panchak radar, and real-time countdowns.'}
+        </p>
+        <div>
+          <Link
+            href="/calendar"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-sm font-extrabold shadow-[0_8px_24px_rgba(245,158,11,0.32)] transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#090e1a]"
+          >
+            <Calendar size={16} aria-hidden="true" />
+            <span>{isHindi ? 'लाइव तिथि कैलेंडर खोलें' : 'Open Live Tithi Calendar'}</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
       </section>
     </div>

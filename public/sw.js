@@ -1,20 +1,19 @@
-// Service Worker for Hindu Calendar & Live Panchang PWA (Production v14)
+// Service Worker for Daily Tithi — Live Vedic Panchang PWA (Production v16)
 // Compliant with W3C Service Worker & Push API standards
-// Notifications are strictly received and rendered via Server-Sent Web Push events
+// Strict Network-First pass-through so Panchang & Tithi timings are never stale
 
-const CACHE_NAME = 'vedic-panchang-pwa-v15';
+const CACHE_NAME = 'vedic-panchang-pwa-v16';
 const ASSETS_TO_CACHE = [
-  '/',
-  '/icon-192.svg',
-  '/icon-512.svg',
-  '/icons/icon-192x192.png',
-  '/icons/icon-512x512.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/icons/apple-touch-icon.png',
   '/icons/badge-72x72.png',
   '/manifest.webmanifest'
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 1. LIFECYCLE & CACHING (OFFLINE RESILIENCE)
+// 1. LIFECYCLE & NETWORK-FIRST PASS-THROUGH
 // ─────────────────────────────────────────────────────────────────────────────
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -52,46 +51,54 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Bypass cache for push APIs, dynamic astrometry endpoints, range requests, and video/caption streams
+  // Never intercept push APIs, dynamic endpoints, range requests, or media streams
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/videos/') || event.request.headers.has('range')) {
     return;
   }
 
-  // Pass non-same-origin requests (e.g. Google AdSense, DoubleClick, Microsoft Clarity) directly to network
-  // Only same-origin static assets and Google Fonts should enter CacheStorage
-  if (url.origin !== self.location.origin && !url.hostname.includes('fonts.gstatic.com')) {
+  // Pass third-party origins directly to the browser
+  if (url.origin !== self.location.origin) {
     return;
   }
 
-  // HTML page navigations: Network-First with cache fallback
+  // HTML page navigations: strict network-first pass-through (never serve yesterday's cached HTML)
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+      fetch(event.request).catch(() => {
+        return new Response(
+          '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline | Daily Tithi</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050811;color:#e5e7eb;font-family:system-ui,sans-serif;padding:24px;text-align:center}main{max-width:420px;border:1px solid #233152;border-radius:20px;padding:24px;background:#090e1a}h1{color:#fbbf24;font-size:20px;margin:0 0 8px}p{font-size:14px;line-height:1.5;color:#cbd5e1;margin:0}</style></head><body><main><h1>You are offline</h1><p>Daily Tithi requires an active connection to compute live sunrise-adjusted Tithi and Muhurat timings. Please reconnect and reload.</p></main></body></html>',
+          {
+            status: 503,
+            statusText: 'Service Unavailable',
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
           }
-          return response;
-        })
-        .catch(() => caches.match(event.request, { ignoreSearch: true }).then((res) => res || caches.match('/')))
+        );
+      })
     );
     return;
   }
 
-  // Static assets & Next.js chunks: Cache-First with background revalidation
+  // Same-origin static assets: network-first, falling back to cache only if offline
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request).then((networkResponse) => {
-        if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
-          const clone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const isStaticAsset =
+            url.pathname.startsWith('/_next/static/') ||
+            url.pathname.startsWith('/icons/') ||
+            url.pathname.startsWith('/images/') ||
+            url.pathname === '/manifest.webmanifest';
+          if (isStaticAsset) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
         }
         return networkResponse;
-      }).catch(() => cachedResponse);
-
-      return cachedResponse || fetchPromise;
-    })
+      })
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        return cached || Response.error();
+      })
   );
 });
 
@@ -263,7 +270,7 @@ self.addEventListener('notificationclick', (event) => {
     event.action === 'update_now';
 
   if (isAppUpdate) {
-    const rawTarget = event.notification.data?.url || `${baseUrl}/`;
+    const rawTarget = event.notification.data?.url || `${baseUrl}/calendar`;
     const forceReload = event.notification.data?.forceReload !== false;
     const version = event.notification.data?.version || Date.now();
     const updateUrl = forceReload
@@ -312,14 +319,14 @@ self.addEventListener('notificationclick', (event) => {
   const encodedBody = encodeURIComponent(notifBody);
 
   // Problem 1 Fix: Always pass notification content so webapp displays the exact alert to the user
-  let targetUrl = `${baseUrl}/?notif_alert=1&title=${encodedTitle}&body=${encodedBody}`;
+  let targetUrl = `${baseUrl}/calendar?notif_alert=1&title=${encodedTitle}&body=${encodedBody}`;
   let viewAction = 'notification';
 
   if (event.action === 'open_muhurat') {
-    targetUrl = `${baseUrl}/?view=muhurat&notif_alert=1&title=${encodedTitle}&body=${encodedBody}`;
+    targetUrl = `${baseUrl}/calendar?view=muhurat&notif_alert=1&title=${encodedTitle}&body=${encodedBody}`;
     viewAction = 'muhurat';
   } else if (event.action === 'open_panchang') {
-    targetUrl = `${baseUrl}/?view=calendar&notif_alert=1&title=${encodedTitle}&body=${encodedBody}`;
+    targetUrl = `${baseUrl}/calendar?view=calendar&notif_alert=1&title=${encodedTitle}&body=${encodedBody}`;
     viewAction = 'calendar';
   } else if (notifData.url && notifData.url !== `${baseUrl}/` && notifData.url !== 'https://dailytithi.com' && notifData.url !== '/') {
     targetUrl = notifData.url;

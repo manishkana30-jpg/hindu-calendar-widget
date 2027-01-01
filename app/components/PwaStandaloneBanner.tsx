@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { Download, X, Sparkles } from 'lucide-react';
 import { usePwaInstall } from '@/src/hooks/usePwaInstall';
 import { PWAInstallModal } from './PWAInstallModal';
 
 export function PwaStandaloneBanner() {
+  const pathname = usePathname();
   const {
     canInstall,
     isInstalled,
@@ -32,7 +34,7 @@ export function PwaStandaloneBanner() {
     }
   }, []);
 
-  if (!isMounted || isInstalled || isStandalone || !canInstall || isDismissed) {
+  if (pathname === '/' || !isMounted || isInstalled || isStandalone || !canInstall || isDismissed) {
     return null;
   }
 

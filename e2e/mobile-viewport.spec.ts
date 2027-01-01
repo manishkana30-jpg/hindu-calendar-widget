@@ -4,7 +4,7 @@ test.describe('Mobile Viewport & Touch Scroll E2E Tests', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/calendar');
     await page.waitForLoadState('domcontentloaded');
   });
 

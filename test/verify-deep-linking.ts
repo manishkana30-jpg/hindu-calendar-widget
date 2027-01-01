@@ -30,11 +30,11 @@ async function runDeepLinkingAudit() {
   const swCode = fs.readFileSync('public/sw.js', 'utf8');
 
   assert(swCode.includes("event.action === 'open_muhurat'"), 'sw.js checks open_muhurat action');
-  assert(swCode.includes('/?view=muhurat'), 'sw.js maps open_muhurat to /?view=muhurat');
+  assert(swCode.includes('/calendar?view=muhurat'), 'sw.js maps open_muhurat to /calendar?view=muhurat');
   assert(swCode.includes("viewAction = 'muhurat'"), 'sw.js sets viewAction to muhurat');
 
   assert(swCode.includes("event.action === 'open_panchang'"), 'sw.js checks open_panchang action');
-  assert(swCode.includes('/?view=calendar'), 'sw.js maps open_panchang to /?view=calendar');
+  assert(swCode.includes('/calendar?view=calendar'), 'sw.js maps open_panchang to /calendar?view=calendar');
   assert(swCode.includes("viewAction = 'calendar'"), 'sw.js sets viewAction to calendar');
 
   assert(swCode.includes("type: 'NOTIFICATION_NAVIGATE'"), 'sw.js posts NOTIFICATION_NAVIGATE to warm client tabs');

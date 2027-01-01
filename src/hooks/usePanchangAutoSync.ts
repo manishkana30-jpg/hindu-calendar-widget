@@ -18,6 +18,7 @@ export interface AutoSyncOptions {
   customDate?: Date;
   elevationMeters?: number;
   initialData?: PanchangData;
+  initialTimestamp?: number;
 }
 
 export interface AutoSyncResult {
@@ -41,11 +42,16 @@ export function usePanchangAutoSync({
   isLiveMode = true,
   customDate,
   elevationMeters = 0,
-  initialData
+  initialData,
+  initialTimestamp
 }: AutoSyncOptions): AutoSyncResult {
   const [isMounted, setIsMounted] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<Date>(() =>
-    isLiveMode || !customDate ? new Date() : customDate
+    !isLiveMode && customDate
+      ? customDate
+      : initialTimestamp !== undefined
+        ? new Date(initialTimestamp)
+        : new Date()
   );
   const [lastSyncTimestamp, setLastSyncTimestamp] = useState<number>(() => Date.now());
 
@@ -117,7 +123,12 @@ export function usePanchangAutoSync({
     if (initialData && !isMounted && isLiveMode && !customDate) {
       return initialData;
     }
-    const calcDate = isLiveMode ? new Date() : (customDate || new Date());
+    const calcDate =
+      !isMounted && isLiveMode && !customDate && initialTimestamp !== undefined
+        ? new Date(initialTimestamp)
+        : isLiveMode
+          ? new Date()
+          : (customDate || new Date());
     return calculatePanchang(calcDate, location, calcDate, elevationMeters);
   }, [
     civilDayKey,
@@ -129,12 +140,18 @@ export function usePanchangAutoSync({
     isLiveMode,
     lastSyncTimestamp,
     initialData,
+    initialTimestamp,
     isMounted,
     customDate
   ]);
 
   const tithiResolution: DailyTithiResolution = useMemo(() => {
-    const calcDate = isLiveMode ? new Date() : (customDate || new Date());
+    const calcDate =
+      !isMounted && isLiveMode && !customDate && initialTimestamp !== undefined
+        ? new Date(initialTimestamp)
+        : isLiveMode
+          ? new Date()
+          : (customDate || new Date());
     return resolveDailyTithi(
       calcDate,
       location,
@@ -149,7 +166,10 @@ export function usePanchangAutoSync({
     location.ianaTimezone,
     elevationMeters,
     isLiveMode,
-    lastSyncTimestamp
+    lastSyncTimestamp,
+    initialTimestamp,
+    isMounted,
+    customDate
   ]);
 
   // Guard against SSR hydration mismatch for DOM elements
