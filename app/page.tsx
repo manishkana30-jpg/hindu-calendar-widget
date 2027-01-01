@@ -65,11 +65,11 @@ export default async function LandingPage() {
       {/* ── Structured Data JSON-LD Schemas ── */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
       />
 
       {/* Decorative ambient lighting: Rich Multi-Spectrum Vedic Cosmic Aurora */}
@@ -91,8 +91,15 @@ export default async function LandingPage() {
             <NavbarBrand />
           </div>
 
-          {/* Interactive City Search Matrix Modal */}
+          {/* Interactive City Search Matrix Modal & About Tithi Guide Link (md+ avoids mobile crowding) */}
           <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/about-tithi"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-full bg-[#11192e] hover:bg-[#16213d] border border-[#233152] hover:border-amber-500/40 text-xs font-semibold text-neutral-200 hover:text-amber-300 transition-colors shrink-0 whitespace-nowrap"
+            >
+              <Moon size={13} className="text-amber-400 shrink-0" aria-hidden="true" />
+              <span>About Tithi</span>
+            </Link>
             <CitySearchModal />
           </div>
         </div>

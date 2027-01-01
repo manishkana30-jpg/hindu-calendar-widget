@@ -62,6 +62,11 @@ export function Footer({ cityName }: FooterProps) {
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
+                <Link href="/about-tithi" className="hover:text-amber-400 transition-colors">
+                  What Is a Tithi? (30-Tithi Guide)
+                </Link>
+              </li>
+              <li>
                 <Link href="/about" className="hover:text-amber-400 transition-colors">
                   About Us &amp; Methodology
                 </Link>
@@ -108,6 +113,8 @@ export function Footer({ cityName }: FooterProps) {
             © {currentYear} Daily Tithi (dailytithi.com). All Rights Reserved.{cityName ? ` • ${cityName} Edition` : ''} • Unauthorized copying or scraping is prohibited.
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-neutral-400">
+            <Link href="/about-tithi" className="hover:text-white transition-colors">About Tithi</Link>
+            <span>•</span>
             <Link href="/about" className="hover:text-white transition-colors">About Us</Link>
             <span>•</span>
             <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>

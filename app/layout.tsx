@@ -169,7 +169,7 @@ const jsonLd = {
       description:
         'Mobile demo of Daily Tithi showing real-time sunrise-adjusted Panchang, city selection, Rahu Kaal, Day & Night Choghadiya, and Shubh Muhurat in English and Hindi.',
       thumbnailUrl: 'https://i.ytimg.com/vi/DyYrWrXm18M/hqdefault.jpg',
-      uploadDate: '2026-11-18',
+      uploadDate: '2026-11-18T00:00:00+05:30',
       duration: 'PT11S',
       contentUrl: 'https://www.youtube.com/watch?v=DyYrWrXm18M',
       embedUrl: 'https://www.youtube.com/embed/DyYrWrXm18M',

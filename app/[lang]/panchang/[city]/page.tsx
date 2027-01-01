@@ -234,11 +234,11 @@ export default async function RegionalCityPanchangPage({ params }: PageProps) {
         {/* ── Structured Data JSON-LD Schemas ── */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
         />
 
         {/* Decorative ambient lighting: Rich Multi-Spectrum Vedic Cosmic Aurora */}

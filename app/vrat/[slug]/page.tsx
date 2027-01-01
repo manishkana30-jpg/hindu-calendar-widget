@@ -106,15 +106,15 @@ export default async function VratHubPage({ params }: PageProps) {
       {/* ── Structured Data JSON-LD Schemas ── */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchemas) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchemas).replace(/</g, '\\u003c') }}
       />
 
       {/* Decorative ambient lighting (Hardware-accelerated zero-blur radial gradients) */}

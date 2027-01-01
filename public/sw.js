@@ -52,8 +52,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Bypass cache for push APIs and dynamic astrometry endpoints
-  if (url.pathname.startsWith('/api/')) {
+  // Bypass cache for push APIs, dynamic astrometry endpoints, range requests, and video/caption streams
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/videos/') || event.request.headers.has('range')) {
     return;
   }
 
