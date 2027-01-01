@@ -232,12 +232,12 @@ export interface MonthlyMuhuratCalendarGroup {
  */
 export function get12MonthMuhuratCalendar(
   categorySlug: string,
-  startYear: number = 2026,
+  startYear: number = 2027,
   location: LocationCoordinates = {
-    name: 'New Delhi',
+    name: 'Delhi',
     country: 'India',
-    latitude: 28.6692,
-    longitude: 77.4538,
+    latitude: 28.6139,
+    longitude: 77.209,
     timezone: 5.5,
     ianaTimezone: 'Asia/Kolkata',
     regionName: 'Delhi NCR'

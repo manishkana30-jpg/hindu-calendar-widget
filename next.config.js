@@ -9,6 +9,16 @@ const nextConfig = {
         source: '/about-tithi',
         destination: '/',
         permanent: true
+      },
+      {
+        source: '/panchang/new-delhi',
+        destination: '/panchang/delhi',
+        permanent: true
+      },
+      {
+        source: '/:lang(hi|mr|gu)/panchang/new-delhi',
+        destination: '/:lang/panchang/delhi',
+        permanent: true
       }
     ];
   },

@@ -353,16 +353,16 @@ export function getVratBySlug(slug: string): VratDefinition | undefined {
 }
 
 /**
- * Computes exact upcoming dates and Parana windows for 2026 and 2027
+ * Computes exact upcoming dates and Parana windows for 2027
  * using authentic Vedic astronomical positions.
  */
 export function getVratUpcomingDates(
   slug: string,
   location: LocationCoordinates = {
-    name: 'New Delhi',
+    name: 'Delhi',
     country: 'India',
-    latitude: 28.6692,
-    longitude: 77.4538,
+    latitude: 28.6139,
+    longitude: 77.209,
     timezone: 5.5,
     ianaTimezone: 'Asia/Kolkata',
     regionName: 'Delhi NCR'
@@ -372,7 +372,7 @@ export function getVratUpcomingDates(
   if (!def) return [];
 
   const results: VratDateEntry[] = [];
-  const years = [2026, 2027];
+  const years = [2027];
 
   for (const year of years) {
     // Check specific known target dates or scan months

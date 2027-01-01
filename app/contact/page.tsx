@@ -6,11 +6,12 @@ import { ContactForm } from '@/src/components/ContactForm';
 import { Footer } from '@/src/components/Footer';
 
 export const metadata: Metadata = {
-  title: "Contact Us & Astrometry Support | Daily Tithi",
-  description: "Get in touch with the Daily Tithi engineering and astrometry research team at contact@dailytithi.com for feedback, bug reports, and data inquiries.",
+  title: 'Contact Us & Astrometry Support',
+  description:
+    'Contact the Daily Tithi astrometry team at contact@dailytithi.com for city coordinates, feedback, partnerships, and calculation bug reports.',
   alternates: {
-    canonical: 'https://dailytithi.com/contact'
-  }
+    canonical: 'https://dailytithi.com/contact',
+  },
 };
 
 export default function ContactPage() {

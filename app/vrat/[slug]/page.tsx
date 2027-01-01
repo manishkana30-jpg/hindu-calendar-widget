@@ -14,7 +14,10 @@ import {
   generateVratEventSchema,
   generateVratFaqSchema
 } from '@/src/lib/seo-schemas';
-import { AdSlot } from '@/app/components/AdSlot';
+import {
+  buildVratSeoDescription,
+  buildVratSeoTitle,
+} from '@/src/lib/seo-city-helpers';
 import { Footer } from '@/src/components/Footer';
 import { WhatsAppIcon } from '@/app/components/WhatsAppShareButton';
 
@@ -35,23 +38,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!vrat) {
     return {
-      title: 'Vrat Not Found | Daily Tithi',
+      title: 'Vrat Not Found',
       description: 'The requested Vedic Vrat could not be found in our Dharmashastra database.',
     };
   }
 
-  const title = `${vrat.name} 2026 & 2027 Dates | Parana Timings & Dharmashastra Rules`;
-  const description = `Complete dates for ${vrat.name} (${vrat.hindiName}) in 2026 and 2027. Exact Parana (fast breaking) time windows, fasting rules, and strict Dharmashastra rules from ${vrat.canonicalScripture}.`;
+  const title = buildVratSeoTitle(vrat.name);
+  const description = buildVratSeoDescription(
+    vrat.name,
+    vrat.hindiName,
+    vrat.canonicalScripture
+  );
   const canonicalUrl = `https://dailytithi.com/vrat/${vrat.slug}`;
   const ogImageUrl = `https://dailytithi.com/api/og?title=${encodeURIComponent(vrat.name)}`;
 
   return {
-    title,
+    title: {
+      absolute: title,
+    },
     description,
     keywords: [
-      `${vrat.name} 2026`, `${vrat.name} 2027 dates`, `${vrat.name} Parana time`,
+      `${vrat.name} 2027`, `${vrat.name} 2027 dates`, `${vrat.name} Parana time`,
       `${vrat.hindiName}`, `${vrat.name} fasting rules`, 'Nirnayasindhu', 'Dharmasindhu',
-      'Daily Tithi Vedic Calendar'
+      'Shubh Muhurat 2027', 'Aaj Ki Tithi'
     ],
     alternates: {
       canonical: canonicalUrl,
@@ -135,18 +144,18 @@ export default async function VratHubPage({ params }: PageProps) {
                 {vrat.name} • {vrat.hindiName}
               </span>
               <span className="text-[9px] sm:text-[10px] text-orange-400 font-mono tracking-wider uppercase block truncate">
-                Vedic Vrat &amp; Festival Calendar 2026–2027
+                Vedic Vrat &amp; Festival Calendar 2027
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#11192e] hover:bg-[#16213d] border border-[#233152] text-xs font-semibold text-neutral-300 hover:text-white transition-colors shrink-0"
+              href="/calendar"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-full bg-[#11192e] hover:bg-[#16213d] border border-[#233152] text-xs font-semibold text-neutral-300 hover:text-white transition-colors shrink-0"
             >
               <ArrowLeft size={13} />
-              <span className="hidden sm:inline">Home Panchang</span>
+              <span className="hidden sm:inline">Live Calendar</span>
             </Link>
           </div>
         </div>
@@ -171,16 +180,13 @@ export default async function VratHubPage({ params }: PageProps) {
           </div>
 
           <h1 className="text-[clamp(1.5rem,5vw,3rem)] font-extrabold tracking-tight text-white mb-3">
-            {vrat.name} <span className="text-amber-400 font-devanagari">({vrat.hindiName})</span>
+            {vrat.name} 2027 Dates &amp; Parana <span className="text-amber-400 font-devanagari">({vrat.hindiName})</span>
           </h1>
 
           <p className="text-sm sm:text-base text-neutral-300 max-w-3xl leading-relaxed">
-            {vrat.description} Complete schedule for 2026 and 2027, precise Parana fast-breaking time windows, and Dharma Shastra canon injunctions.
+            {vrat.description} Complete 2027 schedule for Aaj Ki Tithi observances, exact sunrise Parana fast-breaking windows, and Dharma Shastra canons.
           </p>
         </div>
-
-        {/* ── PHASE 5: Slot 1 (Header Banner Ad) ── */}
-        <AdSlot slot="header" />
 
         {/* ── Dharma Shastra Canonical Rule Highlight ── */}
         <section className="my-6 p-6 rounded-3xl bg-gradient-to-br from-[#1a0e05]/95 via-[#0c1427]/95 to-[#1a0e05]/95 border border-amber-500/35 shadow-[0_0_30px_rgba(245,158,11,0.08)] relative overflow-hidden backdrop-blur-md">
@@ -211,7 +217,7 @@ export default async function VratHubPage({ params }: PageProps) {
             <div className="flex items-center gap-2 text-white">
               <Calendar size={20} className="text-amber-400" />
               <h2 className="text-xl sm:text-2xl font-bold">
-                Upcoming {vrat.name} Dates &amp; Parana Windows (2026–2027)
+                Upcoming {vrat.name} Dates &amp; Parana Windows (2027)
               </h2>
             </div>
             <span className="text-xs text-neutral-400 font-mono">
@@ -232,7 +238,7 @@ export default async function VratHubPage({ params }: PageProps) {
               </thead>
               <tbody className="divide-y divide-[#162038]">
                 {upcomingDates.map((item, index) => {
-                  const shareText = `🌸 *${item.name} (${vrat.name})* 🌸\n📅 *Date:* ${item.dateFormatted} (${item.weekday})\n🪷 *Tithi:* ${item.tithiName}\n⏰ *Parana Time:* ${item.paranaTime}\nℹ️ ${item.paranaDescription}\n📍 *Calculated for:* New Delhi NCR\n🔗 https://dailytithi.com/vrat/${vrat.slug}`;
+                  const shareText = `🌸 *${item.name} (${vrat.name})* 🌸\n📅 *Date:* ${item.dateFormatted} (${item.weekday})\n🪷 *Tithi:* ${item.tithiName}\n⏰ *Parana Time:* ${item.paranaTime}\nℹ️ ${item.paranaDescription}\n📍 *Calculated for:* Delhi NCR\n🔗 https://dailytithi.com/vrat/${vrat.slug}`;
                   const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
                   return (
@@ -299,9 +305,6 @@ export default async function VratHubPage({ params }: PageProps) {
             </table>
           </div>
         </section>
-
-        {/* ── Single Unified Sponsorship & Advertisement Space ── */}
-        <AdSlot slot="in-feed" categoryName={vrat.name} />
 
         {/* ── Fasting Guidelines & Parana Protocol ── */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-8">
@@ -375,9 +378,6 @@ export default async function VratHubPage({ params }: PageProps) {
           </div>
         </section>
       </main>
-
-      {/* ── PHASE 5: Slot 3 (Sticky Bottom Anchor Ad) ── */}
-      <AdSlot slot="sticky-footer" />
 
       {/* ── Site Footer ── */}
       <Footer />

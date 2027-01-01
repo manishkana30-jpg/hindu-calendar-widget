@@ -39,16 +39,16 @@ export function AboutTithiHero({ hasPoster = true }: AboutTithiHeroProps) {
           >
             {isHindi ? (
               <>
-                <span className="font-devanagari">वैदिक तिथि क्या है</span>{' '}
+                <span className="font-devanagari">वैदिक तिथि क्या है?</span>{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-400 to-amber-500 font-devanagari">
-                  और सूर्योदय से पंचांग क्यों बदलता है?
+                  आज की तिथि एवं पंचांग गणना (2027)
                 </span>
               </>
             ) : (
               <>
-                What Is a Vedic Tithi{' '}
+                What Is a Tithi?{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-orange-500">
-                  &amp; Why Sunrise Changes Every Timing
+                  How Vedic Tithi &amp; Panchang Are Calculated
                 </span>
               </>
             )}
@@ -59,8 +59,8 @@ export function AboutTithiHero({ hasPoster = true }: AboutTithiHeroProps) {
         <div className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 min-w-0 space-y-4">
           <p className="text-xs sm:text-sm md:text-base text-neutral-300 leading-relaxed">
             {isHindi
-              ? 'वैदिक पंचांग में एक तिथि सूर्य और चंद्रमा के बीच 12° कोणीय अंतर से बनती है। पश्चिमी घड़ियों की तरह रात 12 बजे के बजाय, धर्मशास्त्र (निर्णयसिन्धु) स्थानीय सूर्योदय की उदया तिथि से ही व्रत, पर्व, राहु काल और शुभ मुहूर्त तय करता है।'
-              : 'Unlike fixed 24-hour midnight dates, a Vedic Tithi advances each time the Moon outpaces the Sun by 12° of celestial longitude. Because Dharma Shastra anchors civil days to your city’s local sunrise (Udaya Tithi), fasting dates, Rahu Kaal, and Choghadiya shift dynamically by geography.'}
+              ? 'वैदिक पंचांग में एक तिथि सूर्य और चंद्रमा के बीच 12° कोणीय अंतर से बनती है। धर्मशास्त्र (निर्णयसिन्धु) स्थानीय सूर्योदय की उदया तिथि से ही आज की तिथि, व्रत, राहु काल और शुभ मुहूर्त 2027 तय करता है।'
+              : 'Understand Aaj Ki Tithi and Aaj Ka Panchang before opening the calendar: a Vedic Tithi advances every 12° Moon–Sun longitudinal arc rather than midnight. Because Dharma Shastra anchors Udaya Tithi to your city’s sunrise, Rahu Kaal Today, Choghadiya, and Shubh Muhurat 2027 vary by geography.'}
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1">

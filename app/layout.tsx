@@ -110,8 +110,8 @@ const jsonLd = {
       logo: {
         '@type': 'ImageObject',
         '@id': 'https://dailytithi.com/#logo',
-        url: 'https://dailytithi.com/icons/icon-512x512.png',
-        contentUrl: 'https://dailytithi.com/icons/icon-512x512.png',
+        url: 'https://dailytithi.com/icons/icon-512.png',
+        contentUrl: 'https://dailytithi.com/icons/icon-512.png',
         width: 512,
         height: 512,
         caption: 'Daily Tithi',

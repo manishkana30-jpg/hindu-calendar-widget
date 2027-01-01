@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -45,6 +45,12 @@ export function BackgroundAlertsSetup({ location, className = '' }: BackgroundAl
 
   const [testSentMessage, setTestSentMessage] = useState<string | null>(null);
   const [isWizardOpen, setIsWizardOpen] = useState<boolean>(false);
+  const [hasMounted, setHasMounted] = useState<boolean>(false);
+  const [hasRequestedPermission, setHasRequestedPermission] = useState<boolean>(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
 
   const handleTestAlert = async () => {
     setTestSentMessage(null);
@@ -56,8 +62,14 @@ export function BackgroundAlertsSetup({ location, className = '' }: BackgroundAl
   };
 
   const handleSubscribe = async () => {
+    setHasRequestedPermission(true);
     await subscribe();
   };
+
+  // Never render notification permission/unsupported UI in SSR/crawler HTML before mount
+  if (!hasMounted) {
+    return null;
+  }
 
   // ── State 1: iOS Browser Not Yet Installed to Home Screen ───────────────────
   if (isIOS && !isStandalone) {
@@ -107,22 +119,11 @@ export function BackgroundAlertsSetup({ location, className = '' }: BackgroundAl
 
   // ── State 2: Browser completely lacks PushManager or ServiceWorker ──────────
   if (!isSupported) {
-    return (
-      <div className={`p-5 sm:p-7 rounded-3xl bg-[#0c1426]/90 border border-neutral-800 text-neutral-400 text-xs w-full ${className}`}>
-        <div className="flex items-center gap-2 text-neutral-300 font-semibold mb-1">
-          <BellOff size={16} className="text-neutral-500" />
-          <span>Background Alerts Unsupported</span>
-        </div>
-        <p>
-          This browser engine does not support the W3C Push API. For lock-screen alerts,
-          use Chrome or Edge on Android/Desktop, or install this web app via Safari on iOS 16.4+.
-        </p>
-      </div>
-    );
+    return null;
   }
 
-  // ── State 3: Notification Permission Denied at OS / Browser Level ───────────
-  if (permission === 'denied') {
+  // ── State 3: Notification Permission Denied (ONLY after explicit user gesture) ─
+  if (permission === 'denied' && hasRequestedPermission) {
     return (
       <>
         <div className={`p-5 sm:p-7 rounded-3xl bg-red-950/30 border border-red-500/40 text-red-200 shadow-xl backdrop-blur-md w-full ${className}`}>

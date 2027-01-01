@@ -65,7 +65,7 @@ export function ContentProtection() {
       if (e.clipboardData) {
         e.clipboardData.setData(
           'text/plain',
-          '© 2026 Daily Tithi (https://dailytithi.com). All Rights Reserved. Proprietary Vedic astrometry and ephemeris calculations are protected under international copyright laws.'
+          '© 2027 Daily Tithi (https://dailytithi.com). All Rights Reserved. Proprietary Vedic astrometry and ephemeris calculations are protected under international copyright laws.'
         );
       }
     };

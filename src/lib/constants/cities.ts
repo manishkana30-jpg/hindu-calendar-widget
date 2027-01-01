@@ -17,10 +17,10 @@ export interface CityConfig {
 
 export const TOP_CITIES: Record<string, CityConfig> = {
   // ── Core 20 Indian Cities & Sacred Cultural Hubs ──
-  'new-delhi': {
-    slug: 'new-delhi',
-    name: 'New Delhi',
-    hindiName: 'नई दिल्ली',
+  delhi: {
+    slug: 'delhi',
+    name: 'Delhi',
+    hindiName: 'दिल्ली',
     state: 'Delhi NCR',
     latitude: 28.6139,
     longitude: 77.2090,
@@ -199,15 +199,6 @@ export const TOP_CITIES: Record<string, CityConfig> = {
   },
 
   // ── Extended High-Volume Indian & Cultural Cities ──
-  delhi: {
-    slug: 'delhi',
-    name: 'Delhi',
-    hindiName: 'दिल्ली',
-    state: 'Delhi NCR',
-    latitude: 28.6692,
-    longitude: 77.4538,
-    timezone: 'Asia/Kolkata',
-  },
   noida: {
     slug: 'noida',
     name: 'Noida',
@@ -612,6 +603,8 @@ export function getCityConfig(slug: string): CityConfig | null {
 
   // Handle common aliases and redirect keys
   const aliasMap: Record<string, string> = {
+    'new-delhi': 'delhi',
+    newdelhi: 'delhi',
     kashi: 'varanasi',
     banaras: 'varanasi',
     allahabad: 'prayagraj',
@@ -635,7 +628,7 @@ export function getCityConfig(slug: string): CityConfig | null {
  * Regional Script Registry for Hindi, Marathi, and Gujarati City SEO Matrix
  */
 export const REGIONAL_CITY_NAMES: Record<string, { mr: string; gu: string }> = {
-  'new-delhi': { mr: 'नवी दिल्ली', gu: 'નવી દિલ્હી' },
+  delhi: { mr: 'दिल्ली', gu: 'દિલ્હી' },
   ghaziabad: { mr: 'गाझियाबाद', gu: 'ગાઝિયાબાદ' },
   varanasi: { mr: 'वाराणसी', gu: 'વારાણસી' },
   mumbai: { mr: 'मुंबई', gu: 'મુંબઈ' },
@@ -655,7 +648,6 @@ export const REGIONAL_CITY_NAMES: Record<string, { mr: string; gu: string }> = {
   haridwar: { mr: 'हरिद्वार', gu: 'હરિદ્વાર' },
   ujjain: { mr: 'उज्जैन', gu: 'ઉજ્જૈન' },
   nagpur: { mr: 'नागपूर', gu: 'નાગપુર' },
-  delhi: { mr: 'दिल्ली', gu: 'દિલ્હી' },
   noida: { mr: 'नोएडा', gu: 'નોઈડા' },
   kanpur: { mr: 'कानपूर', gu: 'કાનપુર' },
   prayagraj: { mr: 'प्रयागराज', gu: 'પ્રયાગરાજ' },

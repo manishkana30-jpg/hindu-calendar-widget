@@ -1,14 +1,22 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { TOP_CITIES } from '@/src/lib/constants/cities';
+import { CITIES } from '@/src/lib/cities';
 import { VRAT_DEFINITIONS } from '@/src/lib/vrat-data';
 import { MUHURAT_CATEGORIES } from '@/src/lib/muhurat-data';
 
+const METRO_SLUGS = new Set(CITIES.filter((c) => c.isMetro).map((c) => c.slug));
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://dailytithi.com';
-  // Valid RFC 3339 timestamp
   const currentDate = new Date().toISOString();
 
   const staticUrls: MetadataRoute.Sitemap = [
+    {
+      url: `${baseUrl}/`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly',
+      priority: 1.0,
+    },
     {
       url: `${baseUrl}/calendar`,
       lastModified: currentDate,
@@ -16,22 +24,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/`,
+      url: `${baseUrl}/panchang`,
       lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.9,
+      changeFrequency: 'daily',
+      priority: 0.8,
     },
     {
       url: `${baseUrl}/about`,
       lastModified: currentDate,
       changeFrequency: 'monthly',
-      priority: 0.7,
+      priority: 0.6,
     },
     {
       url: `${baseUrl}/contact`,
       lastModified: currentDate,
       changeFrequency: 'monthly',
-      priority: 0.7,
+      priority: 0.6,
     },
     {
       url: `${baseUrl}/privacy-policy`,
@@ -47,39 +55,39 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  // City Pages mapped over TOP_CITIES registry with hourly revalidation & 0.85 priority
+  // Dedicated Vrat & Festival Hubs (0.9 priority)
+  const vratUrls: MetadataRoute.Sitemap = Object.values(VRAT_DEFINITIONS).map((vrat) => ({
+    url: `${baseUrl}/vrat/${vrat.slug}`,
+    lastModified: currentDate,
+    changeFrequency: 'daily',
+    priority: 0.9,
+  }));
+
+  // Dedicated Shubh Muhurat Hubs (0.9 priority)
+  const muhuratUrls: MetadataRoute.Sitemap = Object.values(MUHURAT_CATEGORIES).map((muhurat) => ({
+    url: `${baseUrl}/muhurat/${muhurat.slug}`,
+    lastModified: currentDate,
+    changeFrequency: 'weekly',
+    priority: 0.9,
+  }));
+
+  // Canonical City Pages (0.8 for top metro cities, 0.7 for remaining cities)
   const cityUrls: MetadataRoute.Sitemap = Object.keys(TOP_CITIES).map((slug) => ({
     url: `${baseUrl}/panchang/${slug}`,
     lastModified: currentDate,
     changeFrequency: 'hourly',
-    priority: 0.85,
+    priority: METRO_SLUGS.has(slug) ? 0.8 : 0.7,
   }));
 
-  // Regional City Pages (Hindi, Marathi, Gujarati) mapped over TOP_CITIES registry
+  // Regional City Pages (Hindi, Marathi, Gujarati) at 0.7
   const regionalCityUrls: MetadataRoute.Sitemap = ['hi', 'mr', 'gu'].flatMap((lang) =>
     Object.keys(TOP_CITIES).map((slug) => ({
       url: `${baseUrl}/${lang}/panchang/${slug}`,
       lastModified: currentDate,
       changeFrequency: 'hourly' as const,
-      priority: 0.85,
+      priority: 0.7,
     }))
   );
 
-  // Dedicated Vrat & Festival Hubs (0.8 priority)
-  const vratUrls: MetadataRoute.Sitemap = Object.values(VRAT_DEFINITIONS).map((vrat) => ({
-    url: `${baseUrl}/vrat/${vrat.slug}`,
-    lastModified: currentDate,
-    changeFrequency: 'daily',
-    priority: 0.8,
-  }));
-
-  // Dedicated Shubh Muhurat Hubs (0.8 priority)
-  const muhuratUrls: MetadataRoute.Sitemap = Object.values(MUHURAT_CATEGORIES).map((muhurat) => ({
-    url: `${baseUrl}/muhurat/${muhurat.slug}`,
-    lastModified: currentDate,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
-
-  return [...staticUrls, ...cityUrls, ...regionalCityUrls, ...vratUrls, ...muhuratUrls];
+  return [...staticUrls, ...vratUrls, ...muhuratUrls, ...cityUrls, ...regionalCityUrls];
 }

@@ -5,11 +5,12 @@ import { ArrowLeft, ShieldCheck, Lock, Eye, Server, RefreshCw, Mail, Globe, Cook
 import { Footer } from '@/src/components/Footer';
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Daily Tithi",
-  description: "Comprehensive privacy disclosures for Daily Tithi (dailytithi.com) detailing client-side astrometry processing, Google AdSense cookies, Web Storage, and data rights.",
+  title: 'Privacy Policy',
+  description:
+    'Privacy Policy for Daily Tithi (dailytithi.com) detailing client-side Swiss Ephemeris computation, Web Push tokens, cookies, and visitor data rights.',
   alternates: {
-    canonical: 'https://dailytithi.com/privacy-policy'
-  }
+    canonical: 'https://dailytithi.com/privacy-policy',
+  },
 };
 
 export default function PrivacyPolicyPage() {
@@ -45,7 +46,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-neutral-400 text-sm mt-2">
-            Last Updated: October 2026 • Official Policy for <strong>Daily Tithi</strong> (<code>https://dailytithi.com</code>)
+            Last Updated: January 2027 • Official Policy for <strong>Daily Tithi</strong> (<code>https://dailytithi.com</code>)
           </p>
         </div>
 

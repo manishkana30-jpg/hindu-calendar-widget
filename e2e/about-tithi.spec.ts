@@ -262,4 +262,59 @@ test.describe('Daily Tithi Two-Page Architecture & PWA Verification', () => {
     await expect(page).toHaveURL(/\/$/, { timeout: 10000 });
     await expect(page.locator('#about-tithi-heading')).toBeVisible();
   });
+
+  test('Technical SEO, redirects, robots.txt, sitemap.xml, and crawler HTML checks pass', async ({ page, request }) => {
+    // 1. Permanent redirect /panchang/new-delhi -> /panchang/delhi
+    const redir = await request.get('/panchang/new-delhi', { maxRedirects: 0 });
+    expect([301, 308]).toContain(redir.status());
+    expect(redir.headers()['location']).toBe('/panchang/delhi');
+
+    // 2. robots.txt verification
+    const robotsRes = await request.get('/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    const robotsTxt = await robotsRes.text();
+    expect(robotsTxt).toContain('Allow: /');
+    expect(robotsTxt).toContain('Disallow: /api/');
+    expect(robotsTxt).toContain('Googlebot');
+    expect(robotsTxt).toContain('OAI-SearchBot');
+    expect(robotsTxt).toContain('Sitemap: https://dailytithi.com/sitemap.xml');
+
+    // 3. sitemap.xml canonical check
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain('https://dailytithi.com/calendar');
+    expect(sitemapXml).toContain('https://dailytithi.com/panchang');
+    expect(sitemapXml).toContain('https://dailytithi.com/panchang/delhi');
+    expect(sitemapXml).not.toContain('new-delhi');
+
+    // 4. Verify rendered SEO titles, zero double suffix, zero ADVT/Notifications Blocked, valid JSON-LD
+    for (const routePath of ['/', '/calendar', '/panchang/delhi', '/panchang', '/contact', '/vrat/ekadashi-vrat', '/muhurat/griha-pravesh']) {
+      const res = await page.goto(routePath, { waitUntil: 'domcontentloaded' });
+      expect(res?.status()).toBe(200);
+
+      const title = await page.title();
+      expect(title.length).toBeLessThanOrEqual(60);
+      expect(title).not.toContain('| Daily Tithi | Daily Tithi');
+
+      const bodyText = await page.innerText('body');
+      expect(bodyText).not.toContain('Notifications Blocked');
+      expect(bodyText).not.toContain('Notifications are blocked at the OS level');
+      expect(bodyText).not.toContain('ADVT • SPONSORSHIP SPACE');
+      expect(bodyText).not.toContain('05:30:05 am');
+
+      const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
+      for (const s of scripts) {
+        expect(() => JSON.parse(s)).not.toThrow();
+      }
+    }
+
+    // 5. Verify /panchang/delhi has unique city content and zero duplicated compendium essay
+    await page.goto('/panchang/delhi', { waitUntil: 'domcontentloaded' });
+    const delhiBody = await page.innerText('body');
+    expect(delhiBody).toContain('82.5°E');
+    expect(delhiBody).toContain('Purnimanta');
+    expect(delhiBody).toContain('7-Day Delhi Aaj Ki Tithi');
+    expect(delhiBody).not.toContain('Sexagesimal Timekeeping: 60 Ghati');
+  });
 });

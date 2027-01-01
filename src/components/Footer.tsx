@@ -63,7 +63,12 @@ export function Footer({ cityName }: FooterProps) {
             <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/calendar" className="hover:text-amber-400 transition-colors">
-                  Live Tithi &amp; Panchang Calendar
+                  Aaj Ka Panchang &amp; Live Calendar
+                </Link>
+              </li>
+              <li>
+                <Link href="/panchang" className="hover:text-amber-400 transition-colors">
+                  All Cities Panchang Directory
                 </Link>
               </li>
               <li>
@@ -78,7 +83,7 @@ export function Footer({ cityName }: FooterProps) {
               </li>
               <li>
                 <Link href="/contact" className="hover:text-amber-400 transition-colors">
-                  Contact &amp; Inquiries
+                  Contact, Feedback &amp; Sponsorships
                 </Link>
               </li>
               <li>
@@ -119,6 +124,8 @@ export function Footer({ cityName }: FooterProps) {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-neutral-400">
             <Link href="/calendar" className="hover:text-white transition-colors">Live Calendar</Link>
+            <span>•</span>
+            <Link href="/panchang" className="hover:text-white transition-colors">Cities</Link>
             <span>•</span>
             <Link href="/" className="hover:text-white transition-colors">About Tithi</Link>
             <span>•</span>

@@ -5,11 +5,12 @@ import { ArrowLeft, Sparkles, Compass, ShieldCheck, Cpu, Code2, Clock, Globe, Aw
 import { Footer } from '@/src/components/Footer';
 
 export const metadata: Metadata = {
-  title: "About Us & Astrometric Methodology | Daily Tithi",
-  description: "Learn about the engineering and Vedic scholarship behind Daily Tithi (dailytithi.com)—Swiss Ephemeris precision, Dharmashastra canons, Ghati/Pala clocks, and our mission for a fast, ad-light Vedic utility.",
+  title: 'About Us & Astrometric Methodology',
+  description:
+    'Learn about the Daily Tithi team, Swiss Ephemeris open-source astrometric verification, Ghati/Pala clocks, and our fast ad-light Panchang mission.',
   alternates: {
-    canonical: 'https://dailytithi.com/about'
-  }
+    canonical: 'https://dailytithi.com/about',
+  },
 };
 
 export default function AboutPage() {

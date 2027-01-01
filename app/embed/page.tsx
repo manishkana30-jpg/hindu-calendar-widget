@@ -24,7 +24,7 @@ function cityToLocation(city: CityData): LocationCoordinates {
 
 function EmbedWidgetContent() {
   const searchParams = useSearchParams();
-  const cityParam = searchParams.get('city') || 'new-delhi';
+  const cityParam = searchParams.get('city') || 'delhi';
   const themeParam = searchParams.get('theme') || 'dark';
 
   // Resolved city

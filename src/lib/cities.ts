@@ -11,9 +11,8 @@ export interface CityData {
 }
 
 export const CITIES: CityData[] = [
-  // ── Top Indian Metros (Priority 0.9 in Sitemap) ──
-  { slug: 'new-delhi', name: 'New Delhi', state: 'Delhi NCR', country: 'India', latitude: 28.6139, longitude: 77.2090, timezone: 5.5, ianaTimezone: 'Asia/Kolkata', isMetro: true },
-  { slug: 'delhi', name: 'Delhi', state: 'Delhi NCR', country: 'India', latitude: 28.6692, longitude: 77.4538, timezone: 5.5, ianaTimezone: 'Asia/Kolkata', isMetro: true },
+  // ── Top Indian Metros (Priority 0.8 in Sitemap) ──
+  { slug: 'delhi', name: 'Delhi', state: 'Delhi NCR', country: 'India', latitude: 28.6139, longitude: 77.2090, timezone: 5.5, ianaTimezone: 'Asia/Kolkata', isMetro: true },
   { slug: 'mumbai', name: 'Mumbai', state: 'Maharashtra', country: 'India', latitude: 19.0760, longitude: 72.8777, timezone: 5.5, ianaTimezone: 'Asia/Kolkata', isMetro: true },
   { slug: 'bengaluru', name: 'Bengaluru', state: 'Karnataka', country: 'India', latitude: 12.9716, longitude: 77.5946, timezone: 5.5, ianaTimezone: 'Asia/Kolkata', isMetro: true },
   { slug: 'hyderabad', name: 'Hyderabad', state: 'Telangana', country: 'India', latitude: 17.3850, longitude: 78.4867, timezone: 5.5, ianaTimezone: 'Asia/Kolkata', isMetro: true },
@@ -88,7 +87,9 @@ export function getCityBySlug(slug: string): CityData | undefined {
   if (direct) return direct;
 
   // Handle common aliases
-  if (normalized === 'delhi') return CITIES.find((c) => c.slug === 'new-delhi');
+  if (normalized === 'new-delhi' || normalized === 'new delhi' || normalized === 'delhi') {
+    return CITIES.find((c) => c.slug === 'delhi');
+  }
   if (normalized === 'kashi') return CITIES.find((c) => c.slug === 'varanasi');
   if (normalized === 'allahabad') return CITIES.find((c) => c.slug === 'prayagraj');
   if (normalized === 'bangalore') return CITIES.find((c) => c.slug === 'bengaluru');

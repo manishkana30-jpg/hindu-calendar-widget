@@ -15,18 +15,20 @@ import { ABOUT_TITHI_FAQS } from '@/src/lib/about-tithi-data';
 export const dynamic = 'force-static';
 
 export const metadata: Metadata = {
-  title: 'About Tithi — Vedic 30-Tithi Guide, Sunrise Rules & Live Panchang | Daily Tithi',
+  title: {
+    absolute: "What is Tithi? Today's Vedic Tithi & Panchang Guide (2027)",
+  },
   description:
-    'Learn what a Vedic Tithi is, why 12-degree Moon-Sun elongation ends mid-day instead of midnight, explore all 30 Shukla & Krishna Paksha Tithis, and launch the live sunrise-adjusted Panchang calendar.',
+    'Learn Aaj Ki Tithi, 12-degree Moon-Sun calculation, all 30 Tithis, Udaya Tithi sunrise rules, and Shubh Muhurat 2027. Launch the live Aaj Ka Panchang.',
   keywords: [
-    'What is a Tithi',
-    'About Tithi',
+    'What is Tithi',
+    'Aaj Ki Tithi',
+    'Aaj Ka Panchang',
+    'Vedic Tithi 2027',
     'All 30 Tithis list',
     'Shukla Paksha and Krishna Paksha',
     'Udaya Tithi meaning',
-    'Why Tithi changes by city',
-    'Ekadashi Parana Dashami Vedha',
-    'Daily Tithi',
+    'Rahu Kaal Today',
   ],
   alternates: {
     canonical: 'https://dailytithi.com',
@@ -36,9 +38,9 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://dailytithi.com',
     siteName: 'Daily Tithi',
-    title: 'About Tithi — Complete 30-Tithi Guide & Live Panchang | Daily Tithi',
+    title: "What is Tithi? Today's Vedic Tithi & Panchang Guide (2027)",
     description:
-      'Master the 12-degree Moon-Sun Tithi calculation, all 30 Tithis, Udaya Tithi sunrise rules, and open the live city Panchang calendar.',
+      'Learn Aaj Ki Tithi, 12-degree Moon-Sun calculation, all 30 Tithis, Udaya Tithi sunrise rules, and Shubh Muhurat 2027. Launch the live Aaj Ka Panchang.',
     images: [
       {
         url: 'https://dailytithi.com/images/about-tithi-poster-1x1.png',
@@ -58,9 +60,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'About Tithi — Complete 30-Tithi Guide & Live Panchang | Daily Tithi',
+    title: "What is Tithi? Today's Vedic Tithi & Panchang Guide (2027)",
     description:
-      'Understand the 12-degree Moon-Sun Tithi formula, all 30 Tithis, and open the live sunrise-adjusted Panchang calendar.',
+      'Learn Aaj Ki Tithi, 12-degree Moon-Sun calculation, all 30 Tithis, Udaya Tithi sunrise rules, and Shubh Muhurat 2027. Launch the live Aaj Ka Panchang.',
     images: ['https://dailytithi.com/api/og?title=About%20Tithi'],
   },
 };

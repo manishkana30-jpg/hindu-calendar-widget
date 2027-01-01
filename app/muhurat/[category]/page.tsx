@@ -13,7 +13,10 @@ import {
   generateBreadcrumbSchema,
   generateMuhuratFaqSchema
 } from '@/src/lib/seo-schemas';
-import { AdSlot } from '@/app/components/AdSlot';
+import {
+  buildMuhuratSeoDescription,
+  buildMuhuratSeoTitle,
+} from '@/src/lib/seo-city-helpers';
 import { Footer } from '@/src/components/Footer';
 import { WhatsAppIcon } from '@/app/components/WhatsAppShareButton';
 
@@ -34,25 +37,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!muhurat) {
     return {
-      title: 'Muhurat Not Found | Daily Tithi',
+      title: 'Muhurat Not Found',
       description: 'The requested Shubh Karya Muhurat could not be found in our Vedic database.',
     };
   }
 
-  const currentYear = new Date().getFullYear();
-  const nextYear = currentYear + 1;
-  const title = `${muhurat.name} ${currentYear} & ${nextYear} — Auspicious Dates & Timings Calendar`;
-  const description = `Find auspicious dates for ${muhurat.name} (${muhurat.hindiName}) in ${currentYear} and ${nextYear}. Full 12-month calendar, exact daytime Choghadiya & Abhijit windows, Rahu Kaal avoidance slots, and Nakshatra rules.`;
+  const title = buildMuhuratSeoTitle(muhurat.name);
+  const description = buildMuhuratSeoDescription(muhurat.name, muhurat.hindiName);
   const canonicalUrl = `https://dailytithi.com/muhurat/${muhurat.slug}`;
   const ogImageUrl = `https://dailytithi.com/api/og?title=${encodeURIComponent(muhurat.name)}`;
 
   return {
-    title,
+    title: {
+      absolute: title,
+    },
     description,
     keywords: [
-      `${muhurat.name} ${currentYear}`, `${muhurat.name} dates this month`,
-      `${muhurat.hindiName}`, 'Shubh Muhurat calendar', 'Rahu Kaal avoidance',
-      'Abhijit Muhurat', 'Muhurta Chintamani', 'Daily Tithi'
+      `${muhurat.name} 2027`, `${muhurat.name} dates this month`,
+      `${muhurat.hindiName}`, 'Shubh Muhurat 2027', 'Rahu Kaal Today',
+      'Abhijit Muhurat', 'Muhurta Chintamani'
     ],
     alternates: {
       canonical: canonicalUrl,
@@ -90,7 +93,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
     notFound();
   }
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = Math.max(2027, new Date().getFullYear());
   const calendarMonths = get12MonthMuhuratCalendar(muhurat.slug, currentYear);
   const otherMuhurats = Object.values(MUHURAT_CATEGORIES).filter((m) => m.slug !== muhurat.slug);
 
@@ -139,11 +142,11 @@ export default async function MuhuratHubPage({ params }: PageProps) {
 
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#11192e] hover:bg-[#16213d] border border-[#233152] text-xs font-semibold text-neutral-300 hover:text-white transition-colors shrink-0"
+              href="/calendar"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-full bg-[#11192e] hover:bg-[#16213d] border border-[#233152] text-xs font-semibold text-neutral-300 hover:text-white transition-colors shrink-0"
             >
               <ArrowLeft size={13} />
-              <span className="hidden sm:inline">Home Panchang</span>
+              <span className="hidden sm:inline">Live Calendar</span>
             </Link>
           </div>
         </div>
@@ -168,16 +171,13 @@ export default async function MuhuratHubPage({ params }: PageProps) {
           </div>
 
           <h1 className="text-[clamp(1.5rem,5vw,3rem)] font-extrabold tracking-tight text-white mb-3">
-            {muhurat.name} <span className="text-amber-400 font-devanagari">({muhurat.hindiName})</span>
+            {muhurat.name} {currentYear} — Shubh Dates <span className="text-amber-400 font-devanagari">({muhurat.hindiName})</span>
           </h1>
 
           <p className="text-sm sm:text-base text-neutral-300 max-w-3xl leading-relaxed">
-            {muhurat.description} Complete 12-month calendar of auspicious dates, exact daytime time windows, and Rahu Kaal avoidance slots.
+            {muhurat.description} Full {currentYear} Shubh Muhurat calendar for Aaj Ka Panchang dates, auspicious daytime windows, and Rahu Kaal Today avoidance slots.
           </p>
         </div>
-
-        {/* ── PHASE 5: Slot 1 (Header Banner Ad) ── */}
-        <AdSlot slot="header" />
 
         {/* ── Shastra Rules & Favorable Alignments ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
@@ -302,7 +302,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                             ? day.bestTimeWindowsList
                             : day.bestTimeWindows.split(', ').filter(Boolean);
 
-                          const shareText = `🌸 *${muhurat.name} Shubh Muhurat* 🌸\n📅 *Date:* ${day.dateFormatted} (${day.weekday})\n🪷 *Tithi:* ${day.tithiName}\n⭐ *Nakshatra:* ${day.nakshatraName}\n⏰ *Shubh Timings:* ${day.bestTimeWindows}\n⚠️ *Rahu Kaal (Avoid):* ${day.rahuKaal}\n📍 *Calculated for:* New Delhi NCR\n🔗 https://dailytithi.com/muhurat/${muhurat.slug}`;
+                          const shareText = `🌸 *${muhurat.name} Shubh Muhurat* 🌸\n📅 *Date:* ${day.dateFormatted} (${day.weekday})\n🪷 *Tithi:* ${day.tithiName}\n⭐ *Nakshatra:* ${day.nakshatraName}\n⏰ *Shubh Timings:* ${day.bestTimeWindows}\n⚠️ *Rahu Kaal (Avoid):* ${day.rahuKaal}\n📍 *Calculated for:* Delhi NCR\n🔗 https://dailytithi.com/muhurat/${muhurat.slug}`;
                           const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
                           return (
@@ -396,9 +396,6 @@ export default async function MuhuratHubPage({ params }: PageProps) {
           </div>
         </section>
 
-        {/* ── Single Unified Sponsorship & Advertisement Space ── */}
-        <AdSlot slot="in-feed" categoryName={muhurat.name} />
-
         {/* ── Scriptural Authority Block ── */}
         <section className="my-8 p-6 rounded-2xl bg-[#090e1a] border border-[#1a2542]">
           <h3 className="text-base font-bold text-white mb-2 flex items-center gap-2">
@@ -455,9 +452,6 @@ export default async function MuhuratHubPage({ params }: PageProps) {
           </div>
         </section>
       </main>
-
-      {/* ── PHASE 5: Slot 3 (Sticky Bottom Anchor Ad) ── */}
-      <AdSlot slot="sticky-footer" />
 
       {/* ── Site Footer ── */}
       <Footer />

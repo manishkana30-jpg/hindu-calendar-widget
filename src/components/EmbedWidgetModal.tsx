@@ -13,12 +13,12 @@ export interface EmbedWidgetModalProps {
 export function EmbedWidgetModal({
   isOpen,
   onClose,
-  defaultCity = 'new-delhi',
+  defaultCity = 'delhi',
 }: EmbedWidgetModalProps) {
-  // Find matching city slug or fallback to new-delhi
+  // Find matching city slug or fallback to delhi
   const initialSlug = CITIES.find(
     (c) => c.name.toLowerCase() === defaultCity.toLowerCase() || c.slug === defaultCity.toLowerCase()
-  )?.slug || 'new-delhi';
+  )?.slug || 'delhi';
 
   const [selectedCity, setSelectedCity] = useState<string>(initialSlug);
   const [theme, setTheme] = useState<'dark' | 'minimal'>('dark');
@@ -30,7 +30,7 @@ export function EmbedWidgetModal({
     if (isOpen) {
       const slug = CITIES.find(
         (c) => c.name.toLowerCase() === defaultCity.toLowerCase() || c.slug === defaultCity.toLowerCase()
-      )?.slug || 'new-delhi';
+      )?.slug || 'delhi';
       setSelectedCity(slug);
     }
   }, [isOpen, defaultCity]);

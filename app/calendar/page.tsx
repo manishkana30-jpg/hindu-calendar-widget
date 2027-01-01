@@ -9,26 +9,25 @@ import { CitySearchModal } from '../components/CitySearchModal';
 import { InstallAppButton } from '../components/InstallAppButton';
 import { BackgroundAlertsSetup } from '@/src/components/BackgroundAlertsSetup';
 import { Footer } from '@/src/components/Footer';
-import { calculatePanchang, LocationCoordinates } from '@/src/lib/vedic-astronomy';
+import { calculatePanchang } from '@/src/lib/vedic-astronomy';
+import {
+  CANONICAL_DEFAULT_LOCATION,
+  fitMetaDescription,
+  getPostSunriseServerTimestamp,
+} from '@/src/lib/seo-city-helpers';
 import { generateBreadcrumbSchema } from '@/src/lib/seo-schemas';
-import { AdSlot } from '../components/AdSlot';
 
 export const revalidate = 3600; // 1 hour ISR revalidation
 
-const DEFAULT_NCR_LOCATION: LocationCoordinates = {
-  name: 'New Delhi',
-  country: 'India',
-  latitude: 28.6692,
-  longitude: 77.4538,
-  timezone: 5.5,
-  ianaTimezone: 'Asia/Kolkata',
-  regionName: 'Delhi NCR',
-};
+const CALENDAR_DESCRIPTION = fitMetaDescription(
+  'Aaj Ka Panchang 2027: live Aaj Ki Tithi, sunrise, sunset, Nakshatra, Rahu Kaal today, Choghadiya and Shubh Muhurat 2027 for any city worldwide.'
+);
 
 export const metadata: Metadata = {
-  title: 'Live Vedic Panchang & Tithi Calendar | Daily Tithi',
-  description:
-    'Real-time, sunrise-adjusted Vedic Panchang calendar with live Udaya Tithi, Nakshatra, Rahu Kaal, Choghadiya, Panchak status, and city-specific Shubh Muhurat timings.',
+  title: {
+    absolute: 'Aaj Ka Panchang & Live Tithi Calendar 2027 (Rahu Kaal)',
+  },
+  description: CALENDAR_DESCRIPTION,
   alternates: {
     canonical: 'https://dailytithi.com/calendar',
   },
@@ -37,31 +36,29 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://dailytithi.com/calendar',
     siteName: 'Daily Tithi',
-    title: 'Live Vedic Panchang & Tithi Calendar | Daily Tithi',
-    description:
-      'Check live sunrise-adjusted Tithi, Nakshatra, Rahu Kaal, Choghadiya, and Shubh Muhurat for any city worldwide.',
+    title: 'Aaj Ka Panchang & Live Tithi Calendar 2027 (Rahu Kaal)',
+    description: CALENDAR_DESCRIPTION,
     images: [
       {
         url: 'https://dailytithi.com/api/og?title=Live%20Tithi%20Calendar',
         width: 1200,
         height: 630,
-        alt: 'Daily Tithi — Live Vedic Panchang Calendar',
+        alt: 'Daily Tithi — Aaj Ka Panchang & Live Tithi Calendar 2027',
         type: 'image/png',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Live Vedic Panchang & Tithi Calendar | Daily Tithi',
-    description:
-      'Check live sunrise-adjusted Tithi, Nakshatra, Rahu Kaal, Choghadiya, and Shubh Muhurat for any city worldwide.',
+    title: 'Aaj Ka Panchang & Live Tithi Calendar 2027 (Rahu Kaal)',
+    description: CALENDAR_DESCRIPTION,
     images: ['https://dailytithi.com/api/og?title=Live%20Tithi%20Calendar'],
   },
 };
 
 export default function CalendarPage() {
-  const now = new Date();
-  const initialData = calculatePanchang(now, DEFAULT_NCR_LOCATION);
+  const serverNoon = getPostSunriseServerTimestamp(CANONICAL_DEFAULT_LOCATION.ianaTimezone);
+  const initialData = calculatePanchang(serverNoon, CANONICAL_DEFAULT_LOCATION);
 
   const webAppSchema = {
     '@context': 'https://schema.org',
@@ -69,7 +66,7 @@ export default function CalendarPage() {
       {
         '@type': 'WebApplication',
         '@id': 'https://dailytithi.com/calendar#webapp',
-        name: 'Daily Tithi Live Vedic Panchang Calendar',
+        name: 'Daily Tithi — Aaj Ka Panchang & Live Tithi Calendar',
         url: 'https://dailytithi.com/calendar',
         description:
           'Interactive Vedic Panchang calculator delivering real-time Udaya Tithi, Nakshatra, Rahu Kaal, Choghadiya, and city-specific solar horizon timings.',
@@ -79,7 +76,7 @@ export default function CalendarPage() {
         offers: {
           '@type': 'Offer',
           price: '0',
-          priceCurrency: 'USD',
+          priceCurrency: 'INR',
         },
         publisher: { '@id': 'https://dailytithi.com/#organization' },
         isPartOf: { '@id': 'https://dailytithi.com/#website' },
@@ -93,7 +90,7 @@ export default function CalendarPage() {
   ]);
 
   return (
-    <div className="min-h-dvh w-full max-w-full bg-[#050811] text-neutral-100 font-sans selection:bg-orange-500/30 selection:text-orange-200 overflow-x-clip touch-pan-y pb-24">
+    <div className="min-h-dvh w-full max-w-full bg-[#050811] text-neutral-100 font-sans selection:bg-orange-500/30 selection:text-orange-200 overflow-x-clip touch-pan-y pb-20">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -147,32 +144,26 @@ export default function CalendarPage() {
       </header>
 
       {/* Pure Interactive Calendar Workspace */}
-      <main id="content" className="pt-16 sm:pt-20 pb-10 px-3 sm:px-6 max-w-6xl mx-auto text-center">
+      <main id="content" className="pt-20 sm:pt-24 pb-10 px-3 sm:px-6 max-w-6xl mx-auto text-center">
         <h1 className="sr-only">
-          Live Vedic Panchang &amp; Tithi Calendar — Daily Tithi
+          Aaj Ka Panchang &amp; Live Tithi Calendar
         </h1>
-
-        <AdSlot slot="header" />
 
         <div className="my-2 sm:my-4">
           <WidgetErrorBoundary>
             <HinduPanchangWidget
               initialData={initialData}
-              initialLocation={DEFAULT_NCR_LOCATION}
-              initialTimestamp={now.getTime()}
+              initialLocation={CANONICAL_DEFAULT_LOCATION}
+              initialTimestamp={serverNoon.getTime()}
               hideHeaderInstallButton
             />
           </WidgetErrorBoundary>
         </div>
 
-        <AdSlot slot="in-feed" categoryName="upcoming life milestone" />
-
         <div className="my-6 w-full max-w-5xl mx-auto text-left">
           <BackgroundAlertsSetup />
         </div>
       </main>
-
-      <AdSlot slot="sticky-footer" />
 
       <Footer />
     </div>

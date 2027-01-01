@@ -5,11 +5,12 @@ import { ArrowLeft, Scale, AlertTriangle, ShieldCheck, Mail, BookOpen, Compass }
 import { Footer } from '@/src/components/Footer';
 
 export const metadata: Metadata = {
-  title: "Terms of Service & Astrometric Disclaimers | Daily Tithi",
-  description: "Terms of Service, computational astrometry accuracy disclaimers, and warranty limitations for Daily Tithi (dailytithi.com).",
+  title: 'Terms of Service & Disclaimers',
+  description:
+    'Terms of Service, Vedic astrometry accuracy disclaimers, Swiss Ephemeris usage notices, and copyright protections for Daily Tithi (dailytithi.com).',
   alternates: {
-    canonical: 'https://dailytithi.com/terms'
-  }
+    canonical: 'https://dailytithi.com/terms',
+  },
 };
 
 export default function TermsPage() {
@@ -45,7 +46,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p className="text-neutral-400 text-sm mt-2">
-            Effective Date: October 2026 • Governing Astrometric Computation &amp; Public Use for <strong>Daily Tithi</strong> (<code>https://dailytithi.com</code>)
+            Effective Date: January 2027 • Governing Astrometric Computation &amp; Public Use for <strong>Daily Tithi</strong> (<code>https://dailytithi.com</code>)
           </p>
         </div>
 

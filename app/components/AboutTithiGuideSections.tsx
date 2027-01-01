@@ -445,7 +445,14 @@ export function AboutTithiGuideSections() {
             href="/vrat/ekadashi-vrat"
             className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200 font-semibold hover:underline underline-offset-4"
           >
-            <span>{isHindi ? '2026–2027 एकादशी पारण सारणी' : '2026–2027 Ekadashi Parana Schedule'}</span>
+            <span>{isHindi ? '2027 एकादशी पारण सारणी' : '2027 Ekadashi Parana Schedule'}</span>
+          </Link>
+          <span className="text-neutral-600" aria-hidden="true">•</span>
+          <Link
+            href="/panchang"
+            className="inline-flex items-center gap-1.5 text-sky-300 hover:text-sky-200 font-semibold hover:underline underline-offset-4"
+          >
+            <span>{isHindi ? 'सभी शहरों का पंचांग' : 'All Cities Panchang Directory'}</span>
           </Link>
           <span className="text-neutral-600" aria-hidden="true">•</span>
           <Link

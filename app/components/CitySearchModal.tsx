@@ -9,7 +9,7 @@ import { useLanguage } from '@/src/context/LanguageContext';
 import { requestGpsLocation } from '@/src/lib/location-service';
 
 const POPULAR_SLUGS = [
-  'new-delhi',
+  'delhi',
   'varanasi',
   'mumbai',
   'ayodhya',
@@ -230,7 +230,7 @@ export function CitySearchModal() {
                   return (
                     <Link
                       key={l.code}
-                      href={l.pathPrefix ? `${l.pathPrefix}/panchang/new-delhi` : '/panchang/new-delhi'}
+                      href={l.pathPrefix ? `${l.pathPrefix}/panchang/delhi` : '/panchang/delhi'}
                       onClick={() => setIsOpen(false)}
                       className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all ${
                         isActive
