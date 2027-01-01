@@ -8,13 +8,32 @@
  * 4. Submits batches (<= 10,000 URLs) to https://api.indexnow.org/indexnow.
  */
 
+import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
+
+dns.setDefaultResultOrder('ipv4first');
 
 const HOST = 'dailytithi.com';
 const BASE_URL = `https://${HOST}`;
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 const BATCH_LIMIT = 10000;
+const REQUEST_TIMEOUT_MS = 15000;
+const USER_AGENT = 'DailyTithi-IndexNow/1.0';
+const INDEXNOW_ENDPOINTS = [
+  'https://api.indexnow.org/indexnow',
+  'https://www.bing.com/indexnow',
+];
+
+function formatFetchError(err) {
+  const e = err && typeof err === 'object' ? err : {};
+  const cause = e.cause && typeof e.cause === 'object' ? e.cause : {};
+  return {
+    message: typeof e.message === 'string' ? e.message : String(err),
+    causeCode: cause.code ?? undefined,
+    causeMessage: cause.message ?? undefined,
+  };
+}
 
 function resolveIndexNowKey() {
   const envKey = process.env.INDEXNOW_KEY?.trim();
@@ -78,7 +97,8 @@ function collectFallbackCanonicalUrls() {
 async function collectUrlsFromSitemap() {
   try {
     const res = await fetch(`${BASE_URL}/sitemap.xml`, {
-      headers: { 'User-Agent': 'DailyTithi-IndexNow/1.0' },
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) {
       throw new Error(`Sitemap returned HTTP ${res.status}`);
@@ -92,9 +112,63 @@ async function collectUrlsFromSitemap() {
       return Array.from(new Set(locs));
     }
   } catch (err) {
-    console.warn(`Live sitemap fetch unavailable (${err instanceof Error ? err.message : String(err)}); deriving URLs from source registries.`);
+    const details = formatFetchError(err);
+    console.warn(
+      `Live sitemap fetch unavailable (message=${details.message}, cause.code=${details.causeCode}, cause.message=${details.causeMessage}); deriving URLs from source registries.`
+    );
   }
   return collectFallbackCanonicalUrls();
+}
+
+async function submitBatchWithFallback(batchNumber, payload) {
+  const jsonBody = JSON.stringify(payload);
+  let lastError = null;
+
+  for (let i = 0; i < INDEXNOW_ENDPOINTS.length; i++) {
+    const endpoint = INDEXNOW_ENDPOINTS[i];
+    const hasFallback = i < INDEXNOW_ENDPOINTS.length - 1;
+
+    try {
+      const pingRes = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'User-Agent': USER_AGENT,
+        },
+        body: jsonBody,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+
+      const respText = (await pingRes.text()).trim();
+
+      if (pingRes.status >= 500 && hasFallback) {
+        console.warn(
+          `Batch ${batchNumber}: ${endpoint} returned HTTP ${pingRes.status}${respText ? ` (${respText})` : ''}; retrying via fallback endpoint...`
+        );
+        continue;
+      }
+
+      return { endpoint, status: pingRes.status, respText };
+    } catch (err) {
+      lastError = err;
+      const details = formatFetchError(err);
+      console.error(
+        `Batch ${batchNumber}: request to ${endpoint} failed`,
+        {
+          'err.cause?.code': details.causeCode,
+          'err.cause?.message': details.causeMessage,
+          'err.message': details.message,
+        }
+      );
+
+      if (hasFallback) {
+        console.warn(`Batch ${batchNumber}: retrying exact payload against fallback endpoint...`);
+        continue;
+      }
+    }
+  }
+
+  throw lastError || new Error(`Batch ${batchNumber} failed across all IndexNow endpoints.`);
 }
 
 async function main() {
@@ -106,7 +180,8 @@ async function main() {
   let preflightDetail = '';
   try {
     const check = await fetch(keyLocation, {
-      headers: { 'User-Agent': 'DailyTithi-IndexNow/1.0' },
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     const body = (await check.text()).trim();
     if (check.status === 200 && body === key) {
@@ -115,7 +190,13 @@ async function main() {
       preflightDetail = `HTTP ${check.status}`;
     }
   } catch (err) {
-    preflightDetail = err instanceof Error ? err.message : String(err);
+    const details = formatFetchError(err);
+    console.error('Pre-flight check failed:', {
+      'err.cause?.code': details.causeCode,
+      'err.cause?.message': details.causeMessage,
+      'err.message': details.message,
+    });
+    preflightDetail = details.causeCode ? `${details.message} (${details.causeCode})` : details.message;
   }
 
   if (!preflightOk) {
@@ -135,6 +216,7 @@ async function main() {
 
   for (let offset = 0; offset < urls.length; offset += BATCH_LIMIT) {
     const batch = urls.slice(offset, offset + BATCH_LIMIT);
+    const batchNumber = Math.floor(offset / BATCH_LIMIT) + 1;
     const payload = {
       host: HOST,
       key,
@@ -142,24 +224,23 @@ async function main() {
       urlList: batch,
     };
 
-    const pingRes = await fetch('https://api.indexnow.org/indexnow', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify(payload),
-    });
-
-    const respText = (await pingRes.text()).trim();
+    const { endpoint, status, respText } = await submitBatchWithFallback(batchNumber, payload);
     console.log(
-      `Batch ${Math.floor(offset / BATCH_LIMIT) + 1} (${batch.length} URLs) -> HTTP ${pingRes.status}${respText ? ` (${respText})` : ''}`
+      `Batch ${batchNumber} (${batch.length} URLs) via ${endpoint} -> HTTP ${status}${respText ? ` (${respText})` : ''}`
     );
 
-    if (pingRes.status !== 200 && pingRes.status !== 202) {
+    if (status !== 200 && status !== 202) {
       process.exitCode = 1;
     }
   }
 }
 
 main().catch((err) => {
-  console.error('IndexNow error:', err instanceof Error ? err.message : err);
+  const details = formatFetchError(err);
+  console.error('IndexNow error:', {
+    'err.cause?.code': details.causeCode,
+    'err.cause?.message': details.causeMessage,
+    'err.message': details.message,
+  });
   process.exit(1);
 });
