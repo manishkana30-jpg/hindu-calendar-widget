@@ -1,9 +1,9 @@
 import {
   calculateMonthlyMuhurat,
-  DayMuhuratItem,
   ShubhKaryaCategory
 } from './panchang/monthlyMuhuratEngine';
 import { LocationCoordinates } from './vedic-astronomy';
+import { formatInTimezone, getCanonicalNoonTimestamp } from './date-utils';
 
 export interface MuhuratCategoryDefinition {
   slug: string;
@@ -203,6 +203,7 @@ export function getMuhuratBySlug(slug: string): MuhuratCategoryDefinition | unde
 }
 
 export interface AuspiciousMonthDay {
+  dateKey?: string;
   dayNumber: number;
   date: Date;
   dateFormatted: string;
@@ -248,14 +249,16 @@ export function get12MonthMuhuratCalendar(
 
   const groups: MonthlyMuhuratCalendarGroup[] = [];
   const targetCategory = def.categoryKey;
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
 
-  // Scan 12 months starting from current month or January of startYear
+  // Scan 12 months for startYear
   for (let m = 1; m <= 12; m++) {
     const days = calculateMonthlyMuhurat(startYear, m, location);
     const auspiciousDays: AuspiciousMonthDay[] = [];
 
-    const monthDate = new Date(startYear, m - 1, 1);
-    const monthName = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const monthAnchor = getCanonicalNoonTimestamp({ year: startYear, month: m, day: 15 }, tzName, location.timezone);
+    const monthName = formatInTimezone(monthAnchor, tzName, { month: 'long', year: 'numeric' }, 'en-US');
+    const monthShortLabel = formatInTimezone(monthAnchor, tzName, { month: 'short' }, 'en-US');
 
     for (const d of days) {
       const matchesCategory = d.auspiciousActivities.some(a => a.category === targetCategory);
@@ -265,12 +268,13 @@ export function get12MonthMuhuratCalendar(
           : (d.abhijitString ? [d.abhijitString] : []);
 
         auspiciousDays.push({
+          dateKey: d.dateKey,
           dayNumber: d.dayNumber,
           date: d.date,
-          dateFormatted: `${d.weekdayShort}, ${d.dayNumber} ${monthDate.toLocaleDateString('en-US', { month: 'short' })} ${startYear}`,
+          dateFormatted: `${d.weekdayShort}, ${d.dayNumber} ${monthShortLabel} ${startYear}`,
           weekday: d.weekdayLong,
           weekdayShort: d.weekdayShort,
-          monthShort: monthDate.toLocaleDateString('en-US', { month: 'short' }),
+          monthShort: monthShortLabel,
           year: startYear,
           tithiName: d.tithiName,
           nakshatraName: d.nakshatraName,

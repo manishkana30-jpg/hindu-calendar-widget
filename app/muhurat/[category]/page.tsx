@@ -19,6 +19,10 @@ import {
 } from '@/src/lib/seo-city-helpers';
 import { Footer } from '@/src/components/Footer';
 import { WhatsAppIcon } from '@/app/components/WhatsAppShareButton';
+import {
+  ScheduleRowBadge,
+  ScheduleTableRow,
+} from '@/app/components/ScheduleRowLiveHighlighter';
 
 export const revalidate = 3600; // 1 hour ISR revalidation
 
@@ -93,8 +97,11 @@ export default async function MuhuratHubPage({ params }: PageProps) {
     notFound();
   }
 
-  const currentYear = Math.max(2027, new Date().getFullYear());
+  const currentYear = 2027;
   const calendarMonths = get12MonthMuhuratCalendar(muhurat.slug, currentYear);
+  const allIsoDates = calendarMonths.flatMap((g) =>
+    g.auspiciousDays.map((d) => d.dateKey || `${currentYear}-${String(g.monthNumber).padStart(2, '0')}-${String(d.dayNumber).padStart(2, '0')}`)
+  );
   const otherMuhurats = Object.values(MUHURAT_CATEGORIES).filter((m) => m.slug !== muhurat.slug);
 
   // SEO Schemas
@@ -298,6 +305,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                       </thead>
                       <tbody className="divide-y divide-[#162038]">
                         {group.auspiciousDays.map((day, dIdx) => {
+                          const rowIso = day.dateKey || `${currentYear}-${String(group.monthNumber).padStart(2, '0')}-${String(day.dayNumber).padStart(2, '0')}`;
                           const timeSlots = day.bestTimeWindowsList && day.bestTimeWindowsList.length > 0
                             ? day.bestTimeWindowsList
                             : day.bestTimeWindows.split(', ').filter(Boolean);
@@ -306,7 +314,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                           const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
                           return (
-                            <tr key={dIdx} className="hover:bg-[#11192e] transition-colors group">
+                            <ScheduleTableRow key={`${rowIso}-${dIdx}`} isoDate={rowIso} allIsoDates={allIsoDates}>
                               {/* 1. Date & Day Calendar Tile */}
                               <td className="py-3.5 px-4 whitespace-nowrap sticky left-0 z-10 bg-[#090e1a] border-b border-r border-[#162038] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">
                                 <div className="flex items-center gap-3">
@@ -315,8 +323,9 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                                     <span className="text-[9px] font-bold text-amber-400 uppercase mt-0.5 tracking-wider">{day.weekdayShort || day.weekday.slice(0, 3)}</span>
                                   </div>
                                   <div>
-                                    <div className="text-xs sm:text-sm font-bold text-white font-sans tracking-tight">
-                                      {day.monthShort || group.monthName.split(' ')[0]} {group.year}
+                                    <div className="text-xs sm:text-sm font-bold text-white font-sans tracking-tight flex items-center flex-wrap">
+                                      <span>{day.monthShort || group.monthName.split(' ')[0]} {group.year}</span>
+                                      <ScheduleRowBadge isoDate={rowIso} allIsoDates={allIsoDates} />
                                     </div>
                                     <div className="text-[11px] text-neutral-400 font-medium">
                                       {day.weekday}
@@ -384,7 +393,7 @@ export default async function MuhuratHubPage({ params }: PageProps) {
                                   <WhatsAppIcon className="w-4 h-4" />
                                 </a>
                               </td>
-                            </tr>
+                            </ScheduleTableRow>
                           );
                         })}
                       </tbody>

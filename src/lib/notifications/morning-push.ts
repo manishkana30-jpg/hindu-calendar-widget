@@ -18,10 +18,17 @@ import {
   calculateTithiIndexFromElongation,
   findTithiEndTime
 } from '../ephemeris';
-import { getFestivalForDate } from '../festivals';
+import {
+  getFestivalForDate
+} from '../festivals';
 import { getActivePanchakStatus } from '../dharmashastra-rules';
 import { evaluateEkadashi } from '../dharmashastra-engine';
 import { isPanchakTrulyInauspicious } from './state-diff';
+import {
+  addCivilDays,
+  getCivilDateInTimezone,
+  getTimestampForCivilTime,
+} from '../date-utils';
 
 export interface SunriseTithiSegment {
   index: number;
@@ -123,15 +130,14 @@ export function computeDailyMorningNotification(
   elevationMeters: number = 0
 ): DailyMorningPushPayload {
   const tz = resolveTimezoneOffset(targetDate, location);
-  const ianaTz = location.ianaTimezone;
+  const ianaTz = location.ianaTimezone || 'Asia/Kolkata';
 
-  const y = targetDate.getFullYear();
-  const m = targetDate.getMonth();
-  const d = targetDate.getDate();
+  const civil = getCivilDateInTimezone(targetDate, ianaTz, tz);
+  const nextCivil = addCivilDays(civil, 1);
 
   // Topocentric sunrises for today and tomorrow
   const todaySun = calculateSunTimesWithRefraction(
-    new Date(y, m, d, 12, 0, 0),
+    new Date(civil.year, civil.month - 1, civil.day, 12, 0, 0),
     location.latitude,
     location.longitude,
     tz,
@@ -139,7 +145,7 @@ export function computeDailyMorningNotification(
   );
 
   const tomorrowSun = calculateSunTimesWithRefraction(
-    new Date(y, m, d + 1, 12, 0, 0),
+    new Date(nextCivil.year, nextCivil.month - 1, nextCivil.day, 12, 0, 0),
     location.latitude,
     location.longitude,
     tz,
@@ -271,7 +277,7 @@ export function computeDailyMorningNotification(
   const lines: string[] = [tithiLine, panchakLine, festivalLine];
 
   const body = lines.join('\n');
-  const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const dateStr = civil.isoDate;
 
   return {
     title: 'Daily Tithi • Panchang Update',
@@ -303,12 +309,12 @@ export function compute48HourForecast(
   elevationMeters: number = 0
 ): ForwardPanchangSchedule {
   const tz = resolveTimezoneOffset(startDate, location);
-  const y = startDate.getFullYear();
-  const m = startDate.getMonth();
-  const d = startDate.getDate();
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const civilStart = getCivilDateInTimezone(startDate, tzName, tz);
+  const civilDay2 = addCivilDays(civilStart, 1);
 
-  const day1Date = new Date(y, m, d, 6, 0, 0);
-  const day2Date = new Date(y, m, d + 1, 6, 0, 0);
+  const day1Date = getTimestampForCivilTime(civilStart, 6, 0, 0, tzName, tz);
+  const day2Date = getTimestampForCivilTime(civilDay2, 6, 0, 0, tzName, tz);
 
   const day1Payload = computeDailyMorningNotification(day1Date, location, elevationMeters);
   const day2Payload = computeDailyMorningNotification(day2Date, location, elevationMeters);
@@ -320,7 +326,7 @@ export function compute48HourForecast(
     transitionTimeFormatted: seg.endTimeFormatted
   }));
 
-  const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const dateStr = civilStart.isoDate;
 
   return {
     dateStr,

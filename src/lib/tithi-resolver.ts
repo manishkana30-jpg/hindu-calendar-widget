@@ -7,7 +7,19 @@
  * 4. Sub-second boundary start and end timestamps
  */
 
-import { LocationCoordinates, resolveTimezoneOffset, TITHIS, getCivilDateInLocation } from './vedic-astronomy';
+import {
+  getCivilDateInLocation,
+  resolveTimezoneOffset,
+  TITHIS,
+  type LocationCoordinates,
+} from './vedic-astronomy';
+import {
+  addCivilDays,
+  daysInCivilMonth,
+  formatISODateInTimezone,
+  getCanonicalNoonTimestamp,
+  getTodayInTimezone,
+} from './date-utils';
 import {
   getJulianDay,
   getElongationAngle,
@@ -49,13 +61,8 @@ export interface DailyTithiResolution {
 /**
  * Formats a Date object to YYYY-MM-DD in local timezone
  */
-export function formatLocalDateString(date: Date, tz: number): string {
-  const localMs = date.getTime() + tz * 3600000;
-  const d = new Date(localMs);
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+export function formatLocalDateString(date: Date, tz: number, timeZone?: string): string {
+  return formatISODateInTimezone(date, timeZone || '', tz);
 }
 
 /**
@@ -149,16 +156,20 @@ export function resolveDailyTithi(
   elevationMeters: number = 0
 ): DailyTithiResolution {
   const tz = resolveTimezoneOffset(targetDate, location);
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
 
   // 1. Calculate topocentric sunrises for Yesterday, Today, and Tomorrow in observer's civil date
   const isLive = !specificTime && Math.abs(targetDate.getTime() - Date.now()) < 120000;
-  const civil = isLive
+  const civil = (isLive || location.ianaTimezone)
     ? getCivilDateInLocation(targetDate, tz, location.ianaTimezone)
     : { year: targetDate.getFullYear(), month: targetDate.getMonth(), day: targetDate.getDate() };
 
   const year = civil.year;
   const month = civil.month;
   const day = civil.day;
+  const todayCivil = { year, month: month + 1, day };
+  const yesterdayCivil = addCivilDays(todayCivil, -1);
+  const tomorrowCivil = addCivilDays(todayCivil, 1);
 
   const todaySun = calculateSunTimesWithRefraction(
     new Date(year, month, day, 12, 0, 0),
@@ -169,7 +180,7 @@ export function resolveDailyTithi(
   );
 
   const yesterdaySun = calculateSunTimesWithRefraction(
-    new Date(year, month, day - 1, 12, 0, 0),
+    new Date(yesterdayCivil.year, yesterdayCivil.month - 1, yesterdayCivil.day, 12, 0, 0),
     location.latitude,
     location.longitude,
     tz,
@@ -177,7 +188,7 @@ export function resolveDailyTithi(
   );
 
   const tomorrowSun = calculateSunTimesWithRefraction(
-    new Date(year, month, day + 1, 12, 0, 0),
+    new Date(tomorrowCivil.year, tomorrowCivil.month - 1, tomorrowCivil.day, 12, 0, 0),
     location.latitude,
     location.longitude,
     tz,
@@ -185,12 +196,13 @@ export function resolveDailyTithi(
   );
 
   // 2. Determine exact instantaneous observation time
-  const isTodayDate = isLive || targetDate.toDateString() === new Date().toDateString();
+  const targetIso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const isTodayDate = isLive || targetIso === getTodayInTimezone(tzName, tz).isoDate;
   const observationTime =
     specificTime ||
     (isTodayDate
       ? new Date()
-      : new Date(year, month, day, 12, 0, 0));
+      : getCanonicalNoonTimestamp(todayCivil, tzName, tz));
 
   // 3. Evaluate Instantaneous Tithi at observation time
   const instJd = getJulianDay(observationTime);
@@ -210,7 +222,7 @@ export function resolveDailyTithi(
   const activeSunrise = todaySun.sunriseDate;
   const prevSunriseForAnomaly = yesterdaySun.sunriseDate;
   const nextSunriseDate = tomorrowSun.sunriseDate;
-  const civilAnchorDate = formatLocalDateString(new Date(year, month, day), tz);
+  const civilAnchorDate = targetIso;
 
   // Prevailing Udaya Tithi at active civil sunrise
   const activeSunriseJd = getJulianDay(activeSunrise);
@@ -261,13 +273,13 @@ export function resolveMonthlyTithis(
   location: LocationCoordinates,
   elevationMeters: number = 0
 ): DailyTithiResolution[] {
-  const tz = resolveTimezoneOffset(new Date(year, month, 15), location);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const daysInMonth = daysInCivilMonth(year, month + 1);
   const resolutions: DailyTithiResolution[] = [];
 
   for (let d = 1; d <= daysInMonth; d++) {
-    // Evaluate calendar view at 12:00 midday (representing the day's standard civil observation)
-    const curDate = new Date(year, month, d, 12, 0, 0);
+    // Evaluate calendar view at 12:00 midday in observer timezone
+    const curDate = getCanonicalNoonTimestamp({ year, month: month + 1, day: d }, tzName, location.timezone);
     const res = resolveDailyTithi(curDate, location, curDate, elevationMeters);
     resolutions.push(res);
   }

@@ -20,6 +20,10 @@ import {
 } from '@/src/lib/seo-city-helpers';
 import { Footer } from '@/src/components/Footer';
 import { WhatsAppIcon } from '@/app/components/WhatsAppShareButton';
+import {
+  ScheduleRowBadge,
+  ScheduleTableRow,
+} from '@/app/components/ScheduleRowLiveHighlighter';
 
 export const revalidate = 3600; // 1 hour ISR revalidation
 
@@ -99,6 +103,7 @@ export default async function VratHubPage({ params }: PageProps) {
   }
 
   const upcomingDates = getVratUpcomingDates(vrat.slug);
+  const allIsoDates = upcomingDates.map((d) => d.isoDate);
   const otherVrats = Object.values(VRAT_DEFINITIONS).filter((v) => v.slug !== vrat.slug);
 
   // SEO Schemas
@@ -211,17 +216,17 @@ export default async function VratHubPage({ params }: PageProps) {
           </div>
         </section>
 
-        {/* ── Upcoming Dates Table (2026 & 2027) ── */}
+        {/* ── Upcoming Dates Table (2027–2028) ── */}
         <section className="my-8">
           <div className="flex items-center justify-between gap-4 mb-4 flex-wrap">
             <div className="flex items-center gap-2 text-white">
               <Calendar size={20} className="text-amber-400" />
               <h2 className="text-xl sm:text-2xl font-bold">
-                Upcoming {vrat.name} Dates &amp; Parana Windows (2027)
+                {vrat.name} 2027 Dates &amp; Parana Windows
               </h2>
             </div>
             <span className="text-xs text-neutral-400 font-mono">
-              Topocentric Swiss Ephemeris
+              Topocentric Swiss Ephemeris • New Delhi IST
             </span>
           </div>
 
@@ -229,30 +234,31 @@ export default async function VratHubPage({ params }: PageProps) {
             <table className="min-w-[620px] sm:min-w-full text-left text-xs sm:text-sm border-separate border-spacing-0">
               <thead className="bg-[#0e1629] text-neutral-400 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider font-outfit">
                 <tr>
-                  <th className="py-3 px-4 whitespace-nowrap sticky left-0 z-30 bg-[#0e1629] border-b border-r border-[#1e2d4f] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">Date &amp; Day</th>
+                  <th className="py-3 px-4 whitespace-nowrap sticky left-0 z-30 bg-[#0e1629] border-b border-r border-[#1e2d4f] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[140px]">Date &amp; Day</th>
                   <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f]">Festival / Vrat</th>
-                  <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f]">Tithi / Paksha</th>
-                  <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f]">Parana Fast-Breaking Window</th>
+                  <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f]">Tithi &amp; Span</th>
+                  <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f]">Parana / Puja Window</th>
                   <th className="py-3 px-4 whitespace-nowrap border-b border-[#1e2d4f] text-right">Share</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#162038]">
                 {upcomingDates.map((item, index) => {
-                  const shareText = `🌸 *${item.name} (${vrat.name})* 🌸\n📅 *Date:* ${item.dateFormatted} (${item.weekday})\n🪷 *Tithi:* ${item.tithiName}\n⏰ *Parana Time:* ${item.paranaTime}\nℹ️ ${item.paranaDescription}\n📍 *Calculated for:* Delhi NCR\n🔗 https://dailytithi.com/vrat/${vrat.slug}`;
+                  const shareText = `🌸 *${item.name} (${vrat.name})* 🌸\n📅 *Date:* ${item.dateFormatted} (${item.weekday})\n🪷 *Tithi:* ${item.tithiName} (${item.tithiBegins} – ${item.tithiEnds})\n⏰ *Parana / Window:* ${item.paranaTime}\nℹ️ ${item.paranaDescription}\n📍 *Calculated for:* Delhi NCR\n🔗 https://dailytithi.com/vrat/${vrat.slug}`;
                   const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
                   return (
-                    <tr key={index} className="hover:bg-[#11192e] transition-colors group">
+                    <ScheduleTableRow key={`${item.isoDate}-${index}`} isoDate={item.isoDate} allIsoDates={allIsoDates}>
                       {/* 1. Date & Day Calendar Tile */}
-                      <td className="py-3.5 px-4 whitespace-nowrap sticky left-0 z-10 bg-[#090e1a] border-b border-r border-[#162038] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px]">
+                      <td className="py-3.5 px-4 whitespace-nowrap sticky left-0 z-10 bg-[#090e1a] border-b border-r border-[#162038] shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[140px]">
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-11 rounded-2xl flex flex-col items-center justify-center font-mono bg-[#11192e] text-white border border-[#233152] shadow-md group-hover:border-amber-500/50 group-hover:bg-[#15203a] transition-all shrink-0">
-                            <span className="text-sm font-extrabold leading-none text-white">{item.date.getDate()}</span>
-                            <span className="text-[9px] font-bold text-amber-400 uppercase mt-0.5 tracking-wider">{item.weekday.slice(0, 3)}</span>
+                            <span className="text-sm font-extrabold leading-none text-white">{String(item.dayNumber).padStart(2, '0')}</span>
+                            <span className="text-[9px] font-bold text-amber-400 uppercase mt-0.5 tracking-wider">{item.weekdayShort}</span>
                           </div>
                           <div>
-                            <div className="text-xs sm:text-sm font-bold text-white font-sans tracking-tight">
-                              {item.dateFormatted}
+                            <div className="text-xs sm:text-sm font-bold text-white font-sans tracking-tight flex items-center flex-wrap">
+                              <span>{item.dateFormatted}</span>
+                              <ScheduleRowBadge isoDate={item.isoDate} allIsoDates={allIsoDates} />
                             </div>
                             <div className="text-[11px] text-neutral-400 font-medium">
                               {item.weekday}
@@ -269,14 +275,17 @@ export default async function VratHubPage({ params }: PageProps) {
                         )}
                       </td>
 
-                      {/* 3. Tithi / Paksha */}
+                      {/* 3. Tithi / Paksha + Exact Astronomical Bounds */}
                       <td className="py-3.5 px-4 whitespace-nowrap border-b border-[#162038]">
                         <span className="inline-block px-2.5 py-1 rounded-lg bg-[#16233d] border border-[#23355c] text-[11px] text-orange-300 font-mono font-medium shadow-sm">
                           {item.tithiName}
                         </span>
+                        <div className="text-[10px] text-neutral-400 font-mono mt-1">
+                          {item.tithiBegins} – {item.tithiEnds}
+                        </div>
                       </td>
 
-                      {/* 4. Parana Time Window (Clean badge without awkward text wrap) */}
+                      {/* 4. Parana Time Window */}
                       <td className="py-3.5 px-4 border-b border-[#162038]">
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/70 text-emerald-200 border border-emerald-500/35 font-mono text-[11px] font-semibold whitespace-nowrap shadow-sm mb-1">
                           <Clock size={11} className="text-emerald-400 shrink-0" />
@@ -298,7 +307,7 @@ export default async function VratHubPage({ params }: PageProps) {
                           <WhatsAppIcon className="w-4 h-4" />
                         </a>
                       </td>
-                    </tr>
+                    </ScheduleTableRow>
                   );
                 })}
               </tbody>

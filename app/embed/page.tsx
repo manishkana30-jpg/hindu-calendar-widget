@@ -4,11 +4,12 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Sun, Moon, Sunrise, Sunset, Clock, Sparkles } from 'lucide-react';
 import { CITIES, CityData, getCityBySlug } from '@/src/lib/cities';
-import { 
+import {
   calculatePanchang, 
   LocationCoordinates, 
   PanchangData 
 } from '@/src/lib/vedic-astronomy';
+import { formatInTimezone, getPostSunriseReferenceTimestamp } from '@/src/lib/date-utils';
 
 function cityToLocation(city: CityData): LocationCoordinates {
   return {
@@ -33,10 +34,13 @@ function EmbedWidgetContent() {
   }, [cityParam]);
 
   const [selectedCity, setSelectedCity] = useState<CityData>(initialCity);
-  const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  const [currentDate, setCurrentDate] = useState<Date>(() =>
+    getPostSunriseReferenceTimestamp(initialCity.ianaTimezone, new Date(), initialCity.timezone)
+  );
 
-  // Keep date ticking live every 60 seconds
+  // Hydrate to live instant on client and keep ticking every 60 seconds
   useEffect(() => {
+    setCurrentDate(new Date());
     const timer = setInterval(() => setCurrentDate(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
@@ -55,13 +59,18 @@ function EmbedWidgetContent() {
 
   const isMinimal = themeParam === 'minimal';
 
-  // Formatted date
-  const formattedDate = currentDate.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
+  // Formatted date in observer city's timezone
+  const formattedDate = formatInTimezone(
+    currentDate,
+    selectedCity.ianaTimezone || 'Asia/Kolkata',
+    {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    },
+    'en-US'
+  );
 
   const activeTithi = panchang.udayaTithi || panchang.tithi;
   const currentChoghadiya = panchang.currentChoghadiya;

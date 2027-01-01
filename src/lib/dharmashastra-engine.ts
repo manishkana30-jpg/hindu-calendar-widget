@@ -13,6 +13,12 @@ import {
   resolveTimezoneOffset,
   HINDU_MONTHS
 } from './vedic-astronomy';
+import {
+  addCivilDays,
+  getCanonicalNoonTimestamp,
+  getCivilDateInTimezone,
+  getCivilWeekdayIndex,
+} from './date-utils';
 
 export type DiurnalKala = 'Pratah' | 'Sangava' | 'Madhyahna' | 'Aparahna' | 'Sayahna';
 export type KalaType = 
@@ -148,7 +154,9 @@ export function getAstrometricCoordinatesForDate(
   location: LocationCoordinates
 ): AstrometricDayCoordinates {
   const currentTz = resolveTimezoneOffset(targetDate, location);
-  const sunTimes = calculateSunTimes(targetDate, location.latitude, location.longitude, currentTz);
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const civil = getCivilDateInTimezone(targetDate, tzName, currentTz);
+  const sunTimes = calculateSunTimes(targetDate, location.latitude, location.longitude, currentTz, location.elevation ?? 0, tzName);
 
   // Udaya Tithi at local Sunrise
   const sunriseJd = getJulianDay(sunTimes.sunriseDate);
@@ -206,7 +214,7 @@ export function getAstrometricCoordinatesForDate(
     suryaRashiIndex,
     sunSiderealDeg: sunSidereal,
     sunriseDate: sunTimes.sunriseDate,
-    dayOfWeek: targetDate.getDay()
+    dayOfWeek: getCivilWeekdayIndex(civil)
   };
 }
 
@@ -267,12 +275,14 @@ export function calculateDailyKalas(
   location: LocationCoordinates
 ): DayKalaSchedule {
   const currentTz = resolveTimezoneOffset(targetDate, location);
-  const sunToday = calculateSunTimes(targetDate, location.latitude, location.longitude, currentTz);
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const civil = getCivilDateInTimezone(targetDate, tzName, currentTz);
+  const sunToday = calculateSunTimes(targetDate, location.latitude, location.longitude, currentTz, location.elevation ?? 0, tzName);
 
   // Next day's sunrise to compute exact night length and nocturnal Muhurats
-  const nextDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + 1);
+  const nextDate = getCanonicalNoonTimestamp(addCivilDays(civil, 1), tzName, currentTz);
   const nextTz = resolveTimezoneOffset(nextDate, location);
-  const sunTomorrow = calculateSunTimes(nextDate, location.latitude, location.longitude, nextTz);
+  const sunTomorrow = calculateSunTimes(nextDate, location.latitude, location.longitude, nextTz, location.elevation ?? 0, tzName);
 
   const sunrise = sunToday.sunriseDate;
   const sunset = sunToday.sunsetDate;
@@ -312,9 +322,9 @@ export function calculateDailyKalas(
   const nishitaEnd = new Date(sunset.getTime() + 8 * nightMuhuratMs);
 
   // Arunodaya: 4 Ghatikas (2 Muhurats = 96 minutes proportionally) before Sunrise
-  const prevDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() - 1);
+  const prevDate = getCanonicalNoonTimestamp(addCivilDays(civil, -1), tzName, currentTz);
   const prevTz = resolveTimezoneOffset(prevDate, location);
-  const sunYesterday = calculateSunTimes(prevDate, location.latitude, location.longitude, prevTz);
+  const sunYesterday = calculateSunTimes(prevDate, location.latitude, location.longitude, prevTz, location.elevation ?? 0, tzName);
   const prevNightDurationMs = sunrise.getTime() - sunYesterday.sunsetDate.getTime();
   const prevNightMuhuratMs = prevNightDurationMs / 15;
 
@@ -544,13 +554,16 @@ export function evaluateEkadashi(
   reason: string;
 } {
   const kalas = calculateDailyKalas(date, location);
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const tzHours = resolveTimezoneOffset(date, location);
+  const civil = getCivilDateInTimezone(date, tzName, tzHours);
   const sunriseTithi = getTithiAtTimestamp(kalas.sunrise);
 
   // Target Ekadashi indices: Shukla Ekadashi = 11, Krishna Ekadashi = 26
   const isCandidateToday = sunriseTithi === 11 || sunriseTithi === 26;
 
   // Check if yesterday was Dashami-Viddha pushed to today (Dwadashi)
-  const prevDate = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+  const prevDate = getCanonicalNoonTimestamp(addCivilDays(civil, -1), tzName, tzHours);
   const prevKalas = calculateDailyKalas(prevDate, location);
   const prevSunriseTithi = getTithiAtTimestamp(prevKalas.sunrise);
 
@@ -570,7 +583,7 @@ export function evaluateEkadashi(
 
   if (isCandidateToday) {
     // Check if tomorrow is also Ekadashi at sunrise (Vriddhi Ekadashi)
-    const nextDate = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 12, 0, 0);
+    const nextDate = getCanonicalNoonTimestamp(addCivilDays(civil, 1), tzName, tzHours);
     const nextKalas = calculateDailyKalas(nextDate, location);
     const nextSunriseTithi = getTithiAtTimestamp(nextKalas.sunrise);
     const isNextAlsoEkadashi = nextSunriseTithi === 11 || nextSunriseTithi === 26;
@@ -724,15 +737,19 @@ export function determineFestivalForDate(
   const kalas = calculateDailyKalas(targetDate, location);
   const { udayaTithiIndex, amantaMonthIndex, purnimantaMonthIndex, suryaRashiIndex, isAdhika, dayOfWeek } = coords;
 
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const tzHours = resolveTimezoneOffset(targetDate, location);
+  const civil = getCivilDateInTimezone(targetDate, tzName, tzHours);
+
   // 1. Solar Festivals Check (e.g. Makar Sankranti)
-  const prevDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() - 1, 12, 0, 0);
+  const prevDate = getCanonicalNoonTimestamp(addCivilDays(civil, -1), tzName, tzHours);
   const prevTz = resolveTimezoneOffset(prevDate, location);
-  const prevSun = calculateSunTimes(prevDate, location.latitude, location.longitude, prevTz);
+  const prevSun = calculateSunTimes(prevDate, location.latitude, location.longitude, prevTz, location.elevation ?? 0, tzName);
   const prevSunriseJd = getJulianDay(prevSun.sunriseDate);
   const prevSunSidereal = normalizeDeg(getSunLongitude(prevSunriseJd) - getLahiriAyanamsha(prevSunriseJd));
 
   // Makar Sankranti occurs when the sidereal Sun crosses into Makara (Rashi 9, >= 270.0°)
-  const isMakarIngressToday = targetDate.getMonth() === 0 && (prevSunSidereal < 270.0 && coords.sunSiderealDeg >= 270.0);
+  const isMakarIngressToday = civil.month === 1 && (prevSunSidereal < 270.0 && coords.sunSiderealDeg >= 270.0);
   if (suryaRashiIndex === 9 && isMakarIngressToday) {
     const solFest = festivalsList.find(f => f.isSolar && f.solarRashiIndex === 9);
     if (solFest) {
@@ -806,7 +823,7 @@ export function determineFestivalForDate(
 
     // Canonical Handler: Raksha Bandhan (Nirnayasindhu Bhadra & Udaya Purnima precedence)
     if (fest.id === 'raksha-bandhan') {
-      const nextDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + 1, 12, 0, 0);
+      const nextDate = getCanonicalNoonTimestamp(addCivilDays(civil, 1), tzName, tzHours);
       const nextCoords = getAstrometricCoordinatesForDate(nextDate, location);
       
       // If tomorrow has Udaya Purnima, Nirnayasindhu mandates observing Raksha Bandhan tomorrow (Day 2)
@@ -835,7 +852,7 @@ export function determineFestivalForDate(
 
     // Canonical Handler: Rangwali Holi / Dhulandi (Bhavishya Purana: celebrated on morning after Holika Dahan)
     if (fest.id === 'holi') {
-      const prevDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() - 1, 12, 0, 0);
+      const prevDate = getCanonicalNoonTimestamp(addCivilDays(civil, -1), tzName, tzHours);
       const prevKalas = calculateDailyKalas(prevDate, location);
       const prevPradoshaPurnima = calculateKalaVyapti(15, prevKalas.pradosha).overlaps;
       const prevCoords = getAstrometricCoordinatesForDate(prevDate, location);
@@ -862,14 +879,14 @@ export function determineFestivalForDate(
     // Canonical Handler: Karwa Chauth (Dharmasindhu Chandrodaya / Moonrise Vyapti)
     if (fest.id === 'karwa-chauth') {
       const tz = resolveTimezoneOffset(targetDate, location);
-      const moonTimes = calculateMoonTimes(targetDate, location.latitude, location.longitude, tz);
+      const moonTimes = calculateMoonTimes(targetDate, location.latitude, location.longitude, tz, tzName);
       const moonriseTithi = moonTimes.moonriseDate ? getTithiAtTimestamp(moonTimes.moonriseDate) : null;
 
       let isKarwaToday = moonriseTithi === 19;
       // If at Moonrise today it was not Chaturthi (starts after Moonrise), then observe on Day 2 (Udaya Chaturthi):
       if (!isKarwaToday && udayaTithiIndex === 19) {
-        const prevDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() - 1, 12, 0, 0);
-        const prevMoonTimes = calculateMoonTimes(prevDate, location.latitude, location.longitude, tz);
+        const prevDate = getCanonicalNoonTimestamp(addCivilDays(civil, -1), tzName, tz);
+        const prevMoonTimes = calculateMoonTimes(prevDate, location.latitude, location.longitude, tz, tzName);
         const prevMoonriseTithi = prevMoonTimes.moonriseDate ? getTithiAtTimestamp(prevMoonTimes.moonriseDate) : null;
         if (prevMoonriseTithi !== 19) {
           isKarwaToday = true;
@@ -914,7 +931,7 @@ export function determineFestivalForDate(
 
         // Two-Day Tie Breaking via Yugma Vakya:
         // Check if next day also overlaps with required Kala
-        const nextDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + 1);
+        const nextDate = getCanonicalNoonTimestamp(addCivilDays(civil, 1), tzName, tzHours);
         const nextKalas = calculateDailyKalas(nextDate, location);
         const nextKalaSpan = getKalaSpan(nextKalas, fest.kalaRequirement);
         const nextVyapti = calculateKalaVyapti(matchedTithi, nextKalaSpan);
@@ -926,7 +943,7 @@ export function determineFestivalForDate(
           }
         } else {
           // Check if previous day overlapped
-          const prevDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() - 1);
+          const prevDate = getCanonicalNoonTimestamp(addCivilDays(civil, -1), tzName, tzHours);
           const prevKalas = calculateDailyKalas(prevDate, location);
           const prevKalaSpan = getKalaSpan(prevKalas, fest.kalaRequirement);
           const prevVyapti = calculateKalaVyapti(matchedTithi, prevKalaSpan);

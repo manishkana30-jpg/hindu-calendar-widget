@@ -126,12 +126,12 @@ export function MonthlyMuhuratModal({
   const monthOptions = useMemo(() => {
     return Array.from({ length: 12 }, (_, i) => {
       const monthNum = i + 1;
-      const d = new Date(2026, i, 1);
+      const d = new Date(Date.UTC(2027, i, 15));
       let label = '';
       try {
-        label = d.toLocaleDateString(localeCode, { month: 'short' });
+        label = d.toLocaleDateString(localeCode, { month: 'short', timeZone: 'UTC' });
       } catch {
-        label = d.toLocaleDateString('en-US', { month: 'short' });
+        label = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
       }
       return { value: monthNum, label };
     });

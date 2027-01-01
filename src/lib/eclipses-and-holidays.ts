@@ -7,6 +7,14 @@
 
 import { LocationCoordinates } from './vedic-astronomy';
 import { getFestivalForDate, findUpcomingMajorFestival } from './festivals';
+import {
+  addCivilDays,
+  daysInCivilMonth,
+  formatInTimezone,
+  getCanonicalNoonTimestamp,
+  getCivilDateInTimezone,
+  parseISODate,
+} from './date-utils';
 
 export interface EclipseEntry {
   id: string;
@@ -267,10 +275,12 @@ export function getHolidayAndEclipseDetails(
   targetDate: Date,
   location: LocationCoordinates
 ): HolidayAndEclipseDetails {
-  const y = targetDate.getFullYear();
-  const m = targetDate.getMonth() + 1; // 1-12
-  const d = targetDate.getDate();
-  const dateKey = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const civilToday = getCivilDateInTimezone(targetDate, tzName, location.timezone);
+  const y = civilToday.year;
+  const m = civilToday.month; // 1-12
+  const d = civilToday.day;
+  const dateKey = civilToday.isoDate;
 
   // ── 1. Check Fixed Gregorian Holiday Today ──
   const fixedHoliday = FIXED_GREGORIAN_HOLIDAYS.find(h => h.month === m && h.day === d);
@@ -314,21 +324,21 @@ export function getHolidayAndEclipseDetails(
   let upcomingHoliday: HolidayAndEclipseDetails['upcomingHoliday'] = null;
 
   // Search next 90 days for next fixed or Vedic major holiday
-  const baseMidnight = new Date(y, m - 1, d).getTime();
   for (let offset = 1; offset <= 90; offset++) {
-    const scanDate = new Date(baseMidnight + offset * 86400000);
-    const sm = scanDate.getMonth() + 1;
-    const sd = scanDate.getDate();
+    const scanCivil = addCivilDays(civilToday, offset);
+    const scanDate = getCanonicalNoonTimestamp(scanCivil, tzName, location.timezone);
+    const sm = scanCivil.month;
+    const sd = scanCivil.day;
 
     // Check fixed holiday
     const nextFixed = FIXED_GREGORIAN_HOLIDAYS.find(h => h.month === sm && h.day === sd);
     if (nextFixed) {
       const daysText = offset === 1 ? 'Tomorrow' : `In ${offset} days`;
-      const dateFormatted = scanDate.toLocaleDateString('en-GB', {
+      const dateFormatted = formatInTimezone(scanDate, tzName, {
         weekday: 'short',
         day: 'numeric',
         month: 'short'
-      });
+      }, 'en-GB');
       upcomingHoliday = {
         title: nextFixed.title,
         dateFormatted,
@@ -344,11 +354,11 @@ export function getHolidayAndEclipseDetails(
     const nextVedic = getFestivalForDate(scanDate, location);
     if (nextVedic.isMajor && nextVedic.name !== 'Nitya Panchang (नित्य पञ्चाङ्ग)') {
       const daysText = offset === 1 ? 'Tomorrow' : `In ${offset} days`;
-      const dateFormatted = scanDate.toLocaleDateString('en-GB', {
+      const dateFormatted = formatInTimezone(scanDate, tzName, {
         weekday: 'short',
         day: 'numeric',
         month: 'short'
-      });
+      }, 'en-GB');
       upcomingHoliday = {
         title: nextVedic.name,
         dateFormatted,
@@ -388,18 +398,20 @@ export function getHolidayAndEclipseDetails(
 
   if (futureEclipses.length > 0) {
     const nextE = futureEclipses[0];
-    const [ey, em, ed] = nextE.date.split('-').map(Number);
-    const eclipseDate = new Date(ey, em - 1, ed);
-    const diffMs = eclipseDate.getTime() - new Date(y, m - 1, d).getTime();
+    const eCivil = parseISODate(nextE.date);
+    const eclipseDate = getCanonicalNoonTimestamp(eCivil, tzName, location.timezone);
+    const diffMs =
+      Date.UTC(eCivil.year, eCivil.month - 1, eCivil.day) -
+      Date.UTC(civilToday.year, civilToday.month - 1, civilToday.day);
     const daysRemaining = Math.max(1, Math.round(diffMs / 86400000));
     const daysText = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
 
-    const dateFormatted = eclipseDate.toLocaleDateString('en-GB', {
+    const dateFormatted = formatInTimezone(eclipseDate, tzName, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
       year: 'numeric'
-    });
+    }, 'en-GB');
 
     nextEclipse = {
       name: nextE.nameEnglish,
@@ -447,18 +459,19 @@ export function getMonthlyHolidays(
   month: number, // 1 to 12
   location: LocationCoordinates
 ): MonthHolidayItem[] {
-  const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}`;
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}-${tzName}`;
   const cached = monthlyHolidaysCache.get(cacheKey);
   if (cached) return cached;
 
-  const daysInMonth = new Date(year, month, 0).getDate();
+  const daysInMonth = daysInCivilMonth(year, month);
   const list: MonthHolidayItem[] = [];
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const dayDate = new Date(year, month - 1, d, 12, 0, 0);
+    const dayDate = getCanonicalNoonTimestamp({ year, month, day: d }, tzName, location.timezone);
     const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const weekdayShort = dayDate.toLocaleDateString('en-US', { weekday: 'short' });
-    const dateFormatted = `${String(d).padStart(2, '0')} ${dayDate.toLocaleDateString('en-US', { month: 'short' })}`;
+    const weekdayShort = formatInTimezone(dayDate, tzName, { weekday: 'short' }, 'en-US');
+    const dateFormatted = `${String(d).padStart(2, '0')} ${formatInTimezone(dayDate, tzName, { month: 'short' }, 'en-US')}`;
 
     // 1. Check Fixed Gregorian Holiday
     const fixed = FIXED_GREGORIAN_HOLIDAYS.find(h => h.month === month && h.day === d);

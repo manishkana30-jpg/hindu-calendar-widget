@@ -239,8 +239,8 @@ export function generateVratEventSchema(vrat: VratDefinition, dates: VratDateEnt
     '@type': 'Event',
     name: `${vrat.name} - ${d.name}`,
     description: `${vrat.description} Observed on ${d.tithiName} with fast breaking (Parana): ${d.paranaTime}.`,
-    startDate: d.date.toISOString().split('T')[0],
-    endDate: d.date.toISOString().split('T')[0],
+    startDate: d.isoDate,
+    endDate: d.isoDate,
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
     location: {

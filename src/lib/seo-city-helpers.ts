@@ -2,10 +2,15 @@ import type { CityConfig } from './constants/cities';
 import { CITIES } from './cities';
 import {
   calculatePanchang,
-  getCivilDateInLocation,
   resolveTimezoneOffset,
   type LocationCoordinates,
 } from './vedic-astronomy';
+import {
+  addCivilDays,
+  formatISODateInTimezone,
+  formatInTimezone,
+  getPostSunriseReferenceTimestamp,
+} from './date-utils';
 
 export const CANONICAL_DEFAULT_LOCATION: LocationCoordinates = {
   name: 'Delhi',
@@ -26,46 +31,7 @@ export function getPostSunriseServerTimestamp(
   ianaTimezone: string = 'Asia/Kolkata',
   now: Date = new Date()
 ): Date {
-  let year = now.getUTCFullYear();
-  let month = now.getUTCMonth();
-  let day = now.getUTCDate();
-
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: ianaTimezone,
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-    }).formatToParts(now);
-
-    const parsedYear = Number(parts.find((p) => p.type === 'year')?.value);
-    const parsedMonth = Number(parts.find((p) => p.type === 'month')?.value);
-    const parsedDay = Number(parts.find((p) => p.type === 'day')?.value);
-
-    if (!Number.isNaN(parsedYear) && !Number.isNaN(parsedMonth) && !Number.isNaN(parsedDay)) {
-      year = parsedYear;
-      month = parsedMonth - 1;
-      day = parsedDay;
-    }
-  } catch {
-    const fallbackCivil = getCivilDateInLocation(now, 5.5, 'Asia/Kolkata');
-    year = fallbackCivil.year;
-    month = fallbackCivil.month;
-    day = fallbackCivil.day;
-  }
-
-  const probeUtcNoon = new Date(Date.UTC(year, month, day, 12, 0, 0));
-  const offsetHours = resolveTimezoneOffset(probeUtcNoon, {
-    name: 'Probe',
-    country: 'India',
-    regionName: 'Probe',
-    latitude: 28.6139,
-    longitude: 77.209,
-    timezone: 5.5,
-    ianaTimezone,
-  });
-
-  return new Date(probeUtcNoon.getTime() - offsetHours * 3600000);
+  return getPostSunriseReferenceTimestamp(ianaTimezone, now, 5.5);
 }
 
 /**
@@ -237,31 +203,28 @@ export function computeCity7DaySchedule(
 ): CityDayForecastRow[] {
   const rows: CityDayForecastRow[] = [];
   const tz = location.ianaTimezone || 'Asia/Kolkata';
+  const startIso = formatISODateInTimezone(startNoonDate, tz, location.timezone);
 
   for (let i = 0; i < 7; i++) {
-    const target = new Date(startNoonDate.getTime() + i * 86400000);
+    const civil = addCivilDays(startIso, i);
+    const target = getPostSunriseReferenceTimestamp(
+      tz,
+      new Date(Date.UTC(civil.year, civil.month - 1, civil.day, 12 - Math.trunc(location.timezone), 0, 0)),
+      location.timezone
+    );
     const data = calculatePanchang(target, location);
     const tithiObj = data.udayaTithi || data.tithi;
 
-    let dateLabel = target.toISOString().slice(0, 10);
-    let weekday = '';
-    try {
-      dateLabel = new Intl.DateTimeFormat(locale, {
-        timeZone: tz,
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).format(target);
-      weekday = new Intl.DateTimeFormat(locale, {
-        timeZone: tz,
-        weekday: 'short',
-      }).format(target);
-    } catch {
-      weekday = target.toUTCString().slice(0, 3);
-    }
+    const dateLabel = formatInTimezone(
+      target,
+      tz,
+      { day: '2-digit', month: 'short', year: 'numeric' },
+      locale
+    );
+    const weekday = formatInTimezone(target, tz, { weekday: 'short' }, locale);
 
     rows.push({
-      isoDate: target.toISOString().slice(0, 10),
+      isoDate: civil.isoDate,
       dateLabel,
       weekday,
       tithi: tithiObj?.name || 'Pratipada',

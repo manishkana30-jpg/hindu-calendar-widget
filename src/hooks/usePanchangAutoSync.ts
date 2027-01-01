@@ -120,16 +120,25 @@ export function usePanchangAutoSync({
   // Heavy astronomical calculation (DECOUPLED from 1-second tick)
   // ONLY recalculates when location changes, crossing midnight (civilDayKey), or on explicit sync
   const panchang: PanchangData = useMemo(() => {
-    if (initialData && !isMounted && isLiveMode && !customDate) {
+    if (initialData && !isMounted && isLiveMode) {
       return initialData;
     }
     const calcDate =
-      !isMounted && isLiveMode && !customDate && initialTimestamp !== undefined
+      !isMounted && isLiveMode && initialTimestamp !== undefined
         ? new Date(initialTimestamp)
         : isLiveMode
           ? new Date()
           : (customDate || new Date());
-    return calculatePanchang(calcDate, location, calcDate, elevationMeters);
+    return calculatePanchang(
+      calcDate,
+      location,
+      !isMounted && isLiveMode && initialTimestamp !== undefined
+        ? calcDate
+        : isLiveMode
+          ? calcDate
+          : calcDate,
+      elevationMeters
+    );
   }, [
     civilDayKey,
     location.latitude,
@@ -147,7 +156,7 @@ export function usePanchangAutoSync({
 
   const tithiResolution: DailyTithiResolution = useMemo(() => {
     const calcDate =
-      !isMounted && isLiveMode && !customDate && initialTimestamp !== undefined
+      !isMounted && isLiveMode && initialTimestamp !== undefined
         ? new Date(initialTimestamp)
         : isLiveMode
           ? new Date()

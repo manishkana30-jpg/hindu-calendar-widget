@@ -6,6 +6,8 @@ import { MUHURAT_CATEGORIES } from '@/src/lib/muhurat-data';
 
 const METRO_SLUGS = new Set(CITIES.filter((c) => c.isMetro).map((c) => c.slug));
 
+export const revalidate = 3600;
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://dailytithi.com';
   const currentDate = new Date().toISOString();

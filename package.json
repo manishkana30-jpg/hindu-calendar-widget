@@ -17,7 +17,8 @@
     "push:status": "tsx scripts/check-subscribers.ts",
     "push:test": "tsx scripts/send-test-push.ts",
     "analytics:status": "tsx scripts/check-visitor-logs.ts",
-    "analytics:backfill": "tsx scripts/backfill-subscribers.ts"
+    "analytics:backfill": "tsx scripts/backfill-subscribers.ts",
+    "seo:indexnow": "node scripts/ping-indexnow.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

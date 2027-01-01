@@ -4,6 +4,10 @@ import { getFestivalForDate } from '@/src/lib/festivals';
 import { getActivePanchakStatus } from '@/src/lib/dharmashastra-rules';
 import { evaluateEkadashi } from '@/src/lib/dharmashastra-engine';
 import { DailyPanchangCache } from '@/src/lib/notifications/idb-storage';
+import {
+  getCivilDateInTimezone,
+  getTimestampForCivilTime,
+} from '@/src/lib/date-utils';
 
 export async function GET(req: NextRequest) {
   try {
@@ -59,11 +63,11 @@ export async function GET(req: NextRequest) {
     const nextIndex = (instTithiIndex % 30) + 1;
     const nextTithiObj = TITHIS[(nextIndex - 1) % 30];
 
-    // Day Window: current civil day 00:00 to 23:59:59
-    const dayStart = new Date(targetDate);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(targetDate);
-    dayEnd.setHours(23, 59, 59, 999);
+    // Day Window: current civil day 00:00 to 23:59:59 in observer timezone
+    const tzName = location.ianaTimezone || 'Asia/Kolkata';
+    const civilDay = getCivilDateInTimezone(targetDate, tzName, location.timezone);
+    const dayStart = getTimestampForCivilTime(civilDay, 0, 0, 0, tzName, location.timezone);
+    const dayEnd = new Date(dayStart.getTime() + 86400000 - 1);
 
     // Panchak Auspiciousness Filter:
     // Nirdosh Panchak (Wed/Thu) and Raja Panchak (Mon) are auspicious/benign per Dharmashastra
@@ -85,7 +89,7 @@ export async function GET(req: NextRequest) {
       : 'No Active Panchak';
 
     const cache: DailyPanchangCache = {
-      dateStr: targetDate.toISOString().split('T')[0],
+      dateStr: civilDay.isoDate,
       dayWindowStart: dayStart.getTime(),
       dayWindowEnd: dayEnd.getTime(),
       instantaneousTithi: {

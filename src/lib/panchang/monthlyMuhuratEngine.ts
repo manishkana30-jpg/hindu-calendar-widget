@@ -30,6 +30,14 @@ import {
   DAY_CHOGHADIYA_ORDER,
   formatMinutesToTimeShort
 } from '../vedic-astronomy';
+import {
+  daysInCivilMonth,
+  formatInTimezone,
+  getCanonicalNoonTimestamp,
+  getCivilDateInTimezone,
+  getCivilWeekdayIndex,
+  getTodayInTimezone,
+} from '../date-utils';
 
 export type ShubhKaryaCategory = 
   | 'all'
@@ -225,12 +233,13 @@ export function calculateMonthlyMuhurat(
   month: number, // 1 to 12
   location: LocationCoordinates
 ): DayMuhuratItem[] {
-  const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}`;
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}-${tzName}`;
   const cached = monthlyMuhuratCache.get(cacheKey);
-  const today = new Date();
-  const todayYear = today.getFullYear();
-  const todayMonth = today.getMonth() + 1;
-  const todayDay = today.getDate();
+  const todayCivil = getTodayInTimezone(tzName, location.timezone);
+  const todayYear = todayCivil.year;
+  const todayMonth = todayCivil.month;
+  const todayDay = todayCivil.day;
 
   if (cached) {
     const isCur = todayYear === year && todayMonth === month;
@@ -240,20 +249,20 @@ export function calculateMonthlyMuhurat(
     }));
   }
 
-  const daysInMonth = new Date(year, month, 0).getDate();
+  const daysInMonth = daysInCivilMonth(year, month);
   const items: DayMuhuratItem[] = [];
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const targetDate = new Date(year, month - 1, d, 12, 0, 0);
+    const targetDate = getCanonicalNoonTimestamp({ year, month, day: d }, tzName, location.timezone);
     const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const dayOfWeek = targetDate.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
-    const weekdayShort = targetDate.toLocaleDateString('en-US', { weekday: 'short' });
-    const weekdayLong = targetDate.toLocaleDateString('en-US', { weekday: 'long' });
+    const dayOfWeek = getCivilWeekdayIndex({ year, month, day: d }); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+    const weekdayShort = formatInTimezone(targetDate, tzName, { weekday: 'short' }, 'en-US');
+    const weekdayLong = formatInTimezone(targetDate, tzName, { weekday: 'long' }, 'en-US');
     const isToday = year === todayYear && month === todayMonth && d === todayDay;
 
     // Timezone & Sun calculation
     const tz = resolveTimezoneOffset(targetDate, location);
-    const sunTimes = calculateSunTimes(targetDate, location.latitude, location.longitude, tz);
+    const sunTimes = calculateSunTimes(targetDate, location.latitude, location.longitude, tz, location.elevation ?? 0, tzName);
 
     // 1. Udaya Tithi at local sunrise
     const sunriseJd = getJulianDay(sunTimes.sunriseDate);
@@ -500,8 +509,10 @@ export function calculateMonthlyMuhurat(
  * Calculate Shubh Karya Muhurat details for a single target date
  */
 export function calculateDayMuhurat(date: Date, location: LocationCoordinates): DayMuhuratItem {
-  const monthItems = calculateMonthlyMuhurat(date.getFullYear(), date.getMonth() + 1, location);
-  const found = monthItems.find(m => m.dayNumber === date.getDate());
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const civil = getCivilDateInTimezone(date, tzName, location.timezone);
+  const monthItems = calculateMonthlyMuhurat(civil.year, civil.month, location);
+  const found = monthItems.find(m => m.dayNumber === civil.day);
   if (found) return found;
   return monthItems[0];
 }
@@ -510,13 +521,15 @@ export function calculateDayMuhurat(date: Date, location: LocationCoordinates): 
  * Scan forward from a given date to find the next upcoming auspicious day
  */
 export function findNextAuspiciousMuhurat(fromDate: Date, location: LocationCoordinates): DayMuhuratItem | null {
-  const year = fromDate.getFullYear();
-  const month = fromDate.getMonth() + 1;
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const civil = getCivilDateInTimezone(fromDate, tzName, location.timezone);
+  const year = civil.year;
+  const month = civil.month;
   const currentMonthItems = calculateMonthlyMuhurat(year, month, location);
 
   // Search remaining days of the current month
   for (const item of currentMonthItems) {
-    if (item.dayNumber > fromDate.getDate() && item.isAuspiciousDay) {
+    if (item.dayNumber > civil.day && item.isAuspiciousDay) {
       return item;
     }
   }

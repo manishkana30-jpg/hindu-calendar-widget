@@ -19,6 +19,12 @@ import {
   AstrometricDayCoordinates,
   getAstrometricCoordinatesForDate
 } from './dharmashastra-engine';
+import {
+  addCivilDays,
+  formatInTimezone,
+  getCanonicalNoonTimestamp,
+  getCivilDateInTimezone,
+} from './date-utils';
 
 export type { KalaType, DharmashastraEngineOptions, EkadashiInfo, AstrometricDayCoordinates };
 export { EKADASHI_DATABASE, getAstrometricCoordinatesForDate };
@@ -1003,7 +1009,9 @@ export function getFestivalForDate(
   location: LocationCoordinates,
   options?: DharmashastraEngineOptions
 ): ActiveFestivalResult {
-  const dateKey = `${targetDate.getFullYear()}-${targetDate.getMonth() + 1}-${targetDate.getDate()}`;
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const civil = getCivilDateInTimezone(targetDate, tzName, location.timezone);
+  const dateKey = civil.isoDate;
   const locKey = `${location.latitude.toFixed(2)}_${location.longitude.toFixed(2)}`;
   const optKey = options ? (options.sampradaya || 'smarta') : 'def';
   const cacheKey = `${dateKey}|${locKey}|${optKey}`;
@@ -1030,10 +1038,12 @@ export function findUpcomingMajorFestival(
   maxDays: number = 180,
   options?: DharmashastraEngineOptions
 ): UpcomingFestivalResult {
-  const baseMidnight = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const baseCivil = getCivilDateInTimezone(fromDate, tzName, location.timezone);
 
   for (let offset = 1; offset <= maxDays; offset++) {
-    const scanDate = new Date(baseMidnight.getTime() + offset * 86400000);
+    const scanCivil = addCivilDays(baseCivil, offset);
+    const scanDate = getCanonicalNoonTimestamp(scanCivil, tzName, location.timezone);
     const fest = getFestivalForDate(scanDate, location, options);
 
     // Filter to major festivals and prominent Ekadashis/Vrats
@@ -1041,14 +1051,14 @@ export function findUpcomingMajorFestival(
       const daysRemaining = offset;
       const daysText = daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`;
 
-      const dateFormatted = scanDate.toLocaleDateString('en-GB', {
+      const dateFormatted = formatInTimezone(scanDate, tzName, {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
         year: 'numeric'
-      });
+      }, 'en-GB');
 
-      const dayOfWeek = scanDate.toLocaleDateString('en-US', { weekday: 'long' });
+      const dayOfWeek = formatInTimezone(scanDate, tzName, { weekday: 'long' }, 'en-US');
 
       return {
         name: fest.name,
@@ -1071,7 +1081,8 @@ export function findUpcomingMajorFestival(
   }
 
   // Fallback if none found within window
-  const fallbackDate = new Date(baseMidnight.getTime() + 15 * 86400000);
+  const fallbackCivil = addCivilDays(baseCivil, 15);
+  const fallbackDate = getCanonicalNoonTimestamp(fallbackCivil, tzName, location.timezone);
   return {
     name: 'Upcoming Vedic Observance',
     shortName: 'Vedic Observance',
@@ -1081,7 +1092,7 @@ export function findUpcomingMajorFestival(
     category: 'Vrat',
     isMajor: false,
     targetDate: fallbackDate,
-    dateFormatted: fallbackDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    dateFormatted: formatInTimezone(fallbackDate, tzName, { day: 'numeric', month: 'short' }, 'en-GB'),
     dayOfWeek: 'Vedic Day',
     daysRemaining: 15,
     daysText: 'In 15 days',
@@ -1103,7 +1114,9 @@ export function getUpcomingFestivalsList(
   options?: DharmashastraEngineOptions,
   includeToday: boolean = false
 ): UpcomingFestivalResult[] {
-  const dateKey = `${fromDate.getFullYear()}-${fromDate.getMonth() + 1}-${fromDate.getDate()}`;
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const baseCivil = getCivilDateInTimezone(fromDate, tzName, location.timezone);
+  const dateKey = baseCivil.isoDate;
   const locKey = `${location.latitude.toFixed(2)}_${location.longitude.toFixed(2)}`;
   const optKey = options ? (options.sampradaya || 'smarta') : 'def';
   const cacheKey = `${dateKey}|${locKey}|${count}|${maxDays}|${includeToday ? 1 : 0}|${optKey}`;
@@ -1114,11 +1127,11 @@ export function getUpcomingFestivalsList(
   }
 
   const results: UpcomingFestivalResult[] = [];
-  const baseMidnight = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
 
   const startOffset = includeToday ? 0 : 1;
   for (let offset = startOffset; offset <= maxDays && results.length < count; offset++) {
-    const scanDate = new Date(baseMidnight.getTime() + offset * 86400000);
+    const scanCivil = addCivilDays(baseCivil, offset);
+    const scanDate = getCanonicalNoonTimestamp(scanCivil, tzName, location.timezone);
     const fest = getFestivalForDate(scanDate, location, options);
 
     if (
@@ -1134,20 +1147,20 @@ export function getUpcomingFestivalsList(
       const daysRemaining = offset;
       const daysText = daysRemaining === 0 ? 'Today' : (daysRemaining === 1 ? 'Tomorrow' : `In ${daysRemaining} days`);
 
-      const dateFormatted = scanDate.toLocaleDateString('en-GB', {
+      const dateFormatted = formatInTimezone(scanDate, tzName, {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
         year: 'numeric'
-      });
+      }, 'en-GB');
 
-      const dayOfWeek = scanDate.toLocaleDateString('en-US', { weekday: 'long' });
+      const dayOfWeek = formatInTimezone(scanDate, tzName, { weekday: 'long' }, 'en-US');
 
       // Determine canonical Parana timing if Ekadashi or Vrat
       let paranaText: string | undefined = undefined;
       if (fest.category === 'Ekadashi') {
-        const nextDate = new Date(scanDate.getTime() + 86400000);
-        paranaText = `${nextDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, Sunrise - Hari Vasara end`;
+        const nextDate = getCanonicalNoonTimestamp(addCivilDays(scanCivil, 1), tzName, location.timezone);
+        paranaText = `${formatInTimezone(nextDate, tzName, { day: 'numeric', month: 'short' }, 'en-GB')}, Sunrise - Hari Vasara end`;
       }
 
       results.push({

@@ -2,6 +2,13 @@
 // Built with Jean Meeus (VSOP87 / ELP2000-82) astronomical series and Lahiri (Chitra Paksha) Nirayana Ayanamsha
 
 import { getFestivalForDate, findUpcomingMajorFestival, ActiveFestivalResult } from './festivals';
+import {
+  formatInTimezone,
+  formatISODateInTimezone,
+  getCanonicalNoonTimestamp,
+  getCivilDateInTimezone,
+  getTodayInTimezone,
+} from './date-utils';
 
 export interface LocationCoordinates {
   name: string;
@@ -14,12 +21,25 @@ export interface LocationCoordinates {
   elevation?: number; // Observer elevation in meters (optional)
 }
 
+const tzFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getTzFormatter(locale: string, keySuffix: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${keySuffix}`;
+  let fmt = tzFormatterCache.get(key);
+  if (!fmt) {
+    if (tzFormatterCache.size >= 128) tzFormatterCache.clear();
+    fmt = new Intl.DateTimeFormat(locale, opts);
+    tzFormatterCache.set(key, fmt);
+  }
+  return fmt;
+}
+
 // Resolve the actual UTC offset for a given date, respecting DST transitions.
 // Falls back to the static `timezone` field if IANA zone is not available.
 export function resolveTimezoneOffset(date: Date, location: LocationCoordinates): number {
   if (!location.ianaTimezone) return location.timezone;
   try {
-    const formatter = new Intl.DateTimeFormat('en-US', {
+    const formatter = getTzFormatter('en-US', `off:${location.ianaTimezone}`, {
       timeZone: location.ianaTimezone,
       timeZoneName: 'shortOffset'
     });
@@ -890,7 +910,7 @@ export function getCivilDateInLocation(
 ): CivilDateParts {
   if (ianaTimezone) {
     try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
+      const formatter = getTzFormatter('en-US', `civ:${ianaTimezone}`, {
         timeZone: ianaTimezone,
         year: 'numeric',
         month: 'numeric',
@@ -944,9 +964,9 @@ export function calculateSunTimes(
   elevationMeters: number = 0,
   ianaTimezone?: string
 ) {
-  // If targetDate represents the current live instant, extract the observer's exact local civil date
+  // Extract observer's exact local civil date whenever IANA timezone or live timestamp is given
   const isLive = Math.abs(targetDate.getTime() - Date.now()) < 120000;
-  const civil = isLive
+  const civil = (isLive || ianaTimezone)
     ? getCivilDateInLocation(targetDate, tz, ianaTimezone)
     : { year: targetDate.getFullYear(), month: targetDate.getMonth(), day: targetDate.getDate() };
 
@@ -1027,15 +1047,28 @@ export function calculateSunTimes(
 // ─────────────────────────────────────────────────────────────────────────────
 // ASTRONOMICAL MOONRISE AND MOONSET CALCULATION ENGINE (MEEUS CH. 15)
 // ─────────────────────────────────────────────────────────────────────────────
-export function calculateMoonTimes(targetDate: Date, lat: number, lng: number, tz: number): { 
+export function calculateMoonTimes(
+  targetDate: Date,
+  lat: number,
+  lng: number,
+  tz: number,
+  ianaTimezone?: string
+): { 
   moonrise: string; 
   moonset: string; 
   moonriseDate?: Date | null; 
   moonsetDate?: Date | null; 
 } {
-  const year = targetDate.getFullYear();
-  const month = targetDate.getMonth();
-  const day = targetDate.getDate();
+  let year = targetDate.getFullYear();
+  let month = targetDate.getMonth();
+  let day = targetDate.getDate();
+
+  if (ianaTimezone) {
+    const civil = getCivilDateInLocation(targetDate, tz, ianaTimezone);
+    year = civil.year;
+    month = civil.month;
+    day = civil.day;
+  }
 
   // Local start of day in UTC ms
   const dayStartUtcMs = Date.UTC(year, month, day, 0, 0, 0) - tz * 3600000;
@@ -1281,18 +1314,23 @@ export function getLunarMonthDetails(targetDate: Date): {
 // ─────────────────────────────────────────────────────────────────────────────
 // EXACT SAMVAT & SAMVATSARA CALCULATION (ANCHORED TO CHAITRA SHUKLA PRATIPADA)
 // ─────────────────────────────────────────────────────────────────────────────
-export function getSamvatDetails(targetDate: Date): {
+export function getSamvatDetails(
+  targetDate: Date,
+  ianaTimezone: string = 'Asia/Kolkata',
+  tzOffsetHours: number = 5.5
+): {
   vikramSamvat: number;
   shakaSamvat: number;
   kaliYugaYear: number;
   samvatsaraName: string;
 } {
-  const year = targetDate.getFullYear();
+  const civil = getCivilDateInTimezone(targetDate, ianaTimezone, tzOffsetHours);
+  const year = civil.year;
 
   // Find Chaitra Shukla Pratipada of the current Gregorian year (March/April New Moon)
   // New Moon before Sun enters Mesha (0° sidereal)
   const marchFirstJd = getJulianDay(new Date(Date.UTC(year, 2, 1, 0, 0, 0)));
-  let chaitraPratipadaDate = new Date(year, 2, 22); // Baseline fallback
+  let chaitraPratipadaDate = new Date(Date.UTC(year, 2, 22, 0, 0, 0)); // Baseline fallback
 
   for (let d = 0; d <= 45; d += 0.5) {
     const jd = marchFirstJd + d;
@@ -1345,17 +1383,19 @@ export function calculatePanchang(
   const sunTimes = calculateSunTimes(targetDate, location.latitude, location.longitude, currentTz, elev, location.ianaTimezone);
   
   // 1. INSTANTANEOUS MOMENT RESOLUTION (Real-time Clock / Selected Time)
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
   const isLive = !specificTime && Math.abs(targetDate.getTime() - Date.now()) < 120000;
-  const civilDate = isLive
+  const civilDate = (isLive || location.ianaTimezone)
     ? getCivilDateInLocation(targetDate, currentTz, location.ianaTimezone)
     : { year: targetDate.getFullYear(), month: targetDate.getMonth(), day: targetDate.getDate() };
 
-  const isTodayDate = isLive || targetDate.toDateString() === new Date().toDateString();
-  const hasSpecificTime = specificTime !== undefined;
+  const targetIso = `${civilDate.year}-${String(civilDate.month + 1).padStart(2, '0')}-${String(civilDate.day).padStart(2, '0')}`;
+  const todayIso = getTodayInTimezone(tzName, currentTz).isoDate;
+  const isTodayDate = isLive || targetIso === todayIso;
   const now = specificTime || (
     isTodayDate 
       ? new Date() 
-      : new Date(civilDate.year, civilDate.month, civilDate.day, 12, 0, 0)
+      : getCanonicalNoonTimestamp({ year: civilDate.year, month: civilDate.month + 1, day: civilDate.day }, tzName, currentTz)
   );
 
   const civilNow = getCivilDateInLocation(now, currentTz, location.ianaTimezone);
@@ -1381,12 +1421,10 @@ export function calculatePanchang(
   const endTimeUtc = findTithiEndTime(sunTimes.sunriseDate, udayaTithiIndex, currentTz);
   let tithiEndTimeFormatted = 'Full Day';
   if (endTimeUtc) {
-    const endLocalMs = endTimeUtc.getTime() + currentTz * 3600000;
-    const endDay = new Date(endLocalMs).getUTCDate();
-    const curDay = targetDate.getDate();
+    const endIso = formatISODateInTimezone(endTimeUtc, tzName, currentTz);
     const timeStr = formatUtcDateToLocalTime(endTimeUtc, currentTz);
     const endDateStr = formatUtcDateToLocalDateString(endTimeUtc, currentTz, targetDate);
-    tithiEndTimeFormatted = endDay === curDay ? timeStr : `${endDateStr} • ${timeStr}`;
+    tithiEndTimeFormatted = endIso === targetIso ? timeStr : `${endDateStr} • ${timeStr}`;
   }
 
   const currentJd = getJulianDay(now);
@@ -1408,12 +1446,11 @@ export function calculatePanchang(
   const instEndTimeUtc = findTithiEndTime(now, instTithiIndex, currentTz);
   let instEndTimeFormatted = 'Full Day';
   if (instEndTimeUtc) {
-    const endLocalMs = instEndTimeUtc.getTime() + currentTz * 3600000;
-    const endDay = new Date(endLocalMs).getUTCDate();
-    const curDay = now.getDate();
+    const endIso = formatISODateInTimezone(instEndTimeUtc, tzName, currentTz);
+    const nowIso = formatISODateInTimezone(now, tzName, currentTz);
     const timeStr = formatUtcDateToLocalTime(instEndTimeUtc, currentTz);
     const endDateStr = formatUtcDateToLocalDateString(instEndTimeUtc, currentTz, now);
-    instEndTimeFormatted = endDay === curDay ? timeStr : `${endDateStr} • ${timeStr}`;
+    instEndTimeFormatted = endIso === nowIso ? timeStr : `${endDateStr} • ${timeStr}`;
   }
 
   // Nakshatra (Sidereal)
@@ -1469,10 +1506,10 @@ export function calculatePanchang(
   const chandraRashiDeg = (moonSidereal % 30).toFixed(1);
 
   // Samvat & Samvatsara details
-  const { vikramSamvat, shakaSamvat, kaliYugaYear, samvatsaraName } = getSamvatDetails(targetDate);
+  const { vikramSamvat, shakaSamvat, kaliYugaYear, samvatsaraName } = getSamvatDetails(sunTimes.sunriseDate, tzName, currentTz);
 
   // Lunar Month, Ritu, and Ayana details
-  const { amantaMonth, purnimantaMonth, isAdhika, masaDisplay, ritu, ayana } = getLunarMonthDetails(targetDate);
+  const { amantaMonth, purnimantaMonth, isAdhika, masaDisplay, ritu, ayana } = getLunarMonthDetails(sunTimes.sunriseDate);
 
   // Muhurats (1/15th of Dina Mana and Ratri Mana)
   const daySlot = sunTimes.dayLengthMinutes / 15;
@@ -1704,7 +1741,7 @@ export function calculatePanchang(
   else moonPhaseName = 'Waning Crescent';
 
   // High-precision Moonrise and Moonset calculation
-  const { moonrise, moonset } = calculateMoonTimes(targetDate, location.latitude, location.longitude, currentTz);
+  const { moonrise, moonset } = calculateMoonTimes(targetDate, location.latitude, location.longitude, currentTz, location.ianaTimezone);
 
   // High-precision dynamic Vedic festival & observance assignment
   const todayFest = getFestivalForDate(targetDate, location);
@@ -1927,11 +1964,12 @@ const monthVedicCalendarCache = new Map<string, MonthCalendarDay[]>();
 // MONTHLY VEDIC CALENDAR DATA GENERATOR (ACCURATE FOR EVERY DAY OF THE MONTH)
 // ─────────────────────────────────────────────────────────────────────────────
 export function getMonthVedicCalendar(year: number, month: number, location: LocationCoordinates): MonthCalendarDay[] {
-  const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}`;
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}-${tzName}`;
   const cached = monthVedicCalendarCache.get(cacheKey);
-  const today = new Date();
-  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
-  const todayDateNum = today.getDate();
+  const todayCivil = getTodayInTimezone(tzName, location.timezone);
+  const isCurrentMonth = todayCivil.year === year && todayCivil.month === month + 1;
+  const todayDateNum = todayCivil.day;
 
   if (cached) {
     return cached.map(d => ({
@@ -1941,12 +1979,12 @@ export function getMonthVedicCalendar(year: number, month: number, location: Loc
   }
 
   const days: MonthCalendarDay[] = [];
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0, 12, 0, 0)).getUTCDate();
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const targetDate = new Date(year, month, d, 12, 0, 0);
+    const targetDate = getCanonicalNoonTimestamp({ year, month: month + 1, day: d }, tzName, location.timezone);
     const tz = resolveTimezoneOffset(targetDate, location);
-    const sunTimes = calculateSunTimes(targetDate, location.latitude, location.longitude, tz);
+    const sunTimes = calculateSunTimes(targetDate, location.latitude, location.longitude, tz, location.elevation ?? 0, tzName);
     
     // Udaya Tithi at local sunrise
     const sunriseJd = getJulianDay(sunTimes.sunriseDate);
@@ -1958,11 +1996,11 @@ export function getMonthVedicCalendar(year: number, month: number, location: Loc
     const endTimeUtc = findTithiEndTime(sunTimes.sunriseDate, udayaTithiIndex, tz);
     let endStr = 'Full Day';
     if (endTimeUtc) {
-      const endLocalMs = endTimeUtc.getTime() + tz * 3600000;
-      const endDay = new Date(endLocalMs).getUTCDate();
+      const targetIso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const endIso = formatISODateInTimezone(endTimeUtc, tzName, tz);
       const timeStr = formatUtcDateToLocalTime(endTimeUtc, tz);
       const endDateStr = formatUtcDateToLocalDateString(endTimeUtc, tz, targetDate);
-      endStr = endDay === d ? timeStr : `${endDateStr} • ${timeStr}`;
+      endStr = endIso === targetIso ? timeStr : `${endDateStr} • ${timeStr}`;
     }
 
     // Nakshatra at sunrise
@@ -2012,9 +2050,9 @@ export function getMonthVedicCalendar(year: number, month: number, location: Loc
     days.push({
       dayNumber: d,
       date: targetDate,
-      dateFormatted: targetDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-      dayOfWeek: targetDate.toLocaleDateString('en-US', { weekday: 'long' }),
-      dayOfWeekShort: targetDate.toLocaleDateString('en-US', { weekday: 'short' }),
+      dateFormatted: formatInTimezone(targetDate, tzName, { day: 'numeric', month: 'short', year: 'numeric' }, 'en-GB'),
+      dayOfWeek: formatInTimezone(targetDate, tzName, { weekday: 'long' }, 'en-US'),
+      dayOfWeekShort: formatInTimezone(targetDate, tzName, { weekday: 'short' }, 'en-US'),
       isToday: isCurrentMonth && d === todayDateNum,
       udayaTithi: {
         index: tithiObj.index,
@@ -2053,9 +2091,10 @@ export function getMonthVedicCalendar(year: number, month: number, location: Loc
   }
 
   // Detect Kshaya (skipped) and Vriddhi (repeated) Tithis across the month
-  const prevMonthDate = new Date(year, month, 0, 12, 0, 0);
+  const prevMonthAnchor = getCanonicalNoonTimestamp({ year, month: month + 1, day: 1 }, tzName, location.timezone);
+  const prevMonthDate = new Date(prevMonthAnchor.getTime() - 86400000);
   const prevMonthTz = resolveTimezoneOffset(prevMonthDate, location);
-  const prevMonthSun = calculateSunTimes(prevMonthDate, location.latitude, location.longitude, prevMonthTz);
+  const prevMonthSun = calculateSunTimes(prevMonthDate, location.latitude, location.longitude, prevMonthTz, location.elevation ?? 0, tzName);
   const prevMonthElongation = getElongationAngle(getJulianDay(prevMonthSun.sunriseDate));
   const prevMonthTithiIndex = Math.min(30, Math.max(1, Math.floor(prevMonthElongation / 12) + 1));
 

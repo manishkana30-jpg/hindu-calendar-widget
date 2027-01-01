@@ -1,6 +1,23 @@
-import { LocationCoordinates, calculatePanchang, TITHIS } from './vedic-astronomy';
+import { LocationCoordinates } from './vedic-astronomy';
 import { EKADASHI_DATABASE } from './dharmashastra-engine';
-import { CITIES } from './cities';
+import {
+  formatDateTimeRelativeInTimezone,
+  formatInTimezone,
+  formatShortDateInTimezone,
+  formatTime12hInTimezone,
+  formatWeekdayInTimezone,
+  formatWindowInTimezone,
+  getTodayInTimezone,
+} from './date-utils';
+import {
+  DailyAstronomyRecord,
+  TITHI_INDEX,
+  findTithiBoundaries,
+  getDailyAstronomyTimeline,
+  getTithiIndexAtTimestamp,
+  getTithiOverlapWithWindow,
+  isEkadashi,
+} from './tithi-transitions';
 
 export interface VratDefinition {
   slug: string;
@@ -24,14 +41,34 @@ export interface VratDefinition {
 export interface VratDateEntry {
   name: string;
   hindiName?: string;
+  isoDate: string;
+  dayNumber: number;
+  monthNumber: number;
+  yearNumber: number;
   date: Date;
   dateFormatted: string;
   weekday: string;
+  weekdayShort: string;
   tithiName: string;
   paksha: string;
+  tithiBegins: string;
+  tithiEnds: string;
+  tithiBeginsIso: string;
+  tithiEndsIso: string;
   paranaTime: string;
   paranaDescription: string;
+  pujaWindow?: string;
+  paranaStartIso?: string;
+  paranaEndIso?: string;
+  moonriseTime?: string;
+  moonriseIso?: string;
   significance: string;
+}
+
+export interface VratScheduleOptions {
+  startYear?: number;
+  monthsCount?: number;
+  sampradaya?: 'smarta' | 'vaishnava';
 }
 
 export const VRAT_DEFINITIONS: Record<string, VratDefinition> = {
@@ -356,209 +393,653 @@ export function getVratBySlug(slug: string): VratDefinition | undefined {
  * Computes exact upcoming dates and Parana windows for 2027
  * using authentic Vedic astronomical positions.
  */
+const DEFAULT_VRAT_LOCATION: LocationCoordinates = {
+  name: 'Delhi',
+  country: 'India',
+  latitude: 28.6139,
+  longitude: 77.209,
+  timezone: 5.5,
+  ianaTimezone: 'Asia/Kolkata',
+  regionName: 'Delhi NCR',
+};
+
+const PRADOSH_WEEKDAY_EN = ['Ravi', 'Soma', 'Bhauma', 'Budha', 'Guru', 'Shukra', 'Shani'];
+const PRADOSH_WEEKDAY_HI = ['रवि', 'सोम', 'भौम', 'बुध', 'गुरु', 'शुक्र', 'शनि'];
+const SANSKRIT_WEEKDAY_HI: Record<number, string> = {
+  0: 'रविवार',
+  1: 'सोमवार',
+  2: 'मंगलवार',
+  3: 'बुधवार',
+  4: 'गुरुवार',
+  5: 'शुक्रवार',
+  6: 'शनिवार',
+};
+
+function computeAbhijitWindow(day: DailyAstronomyRecord): { start: Date; end: Date } {
+  const dayLenMs = day.sunset.getTime() - day.sunrise.getTime();
+  const half = dayLenMs / 30;
+  const solarMidMs = day.sunrise.getTime() + dayLenMs / 2;
+  return {
+    start: new Date(Math.round(solarMidMs - half)),
+    end: new Date(Math.round(solarMidMs + half)),
+  };
+}
+
+/**
+ * Computes exact 15-month Vrat & Parana schedules dynamically from Swiss Ephemeris
+ * positions and authentic Dharmashastra Kaal Vyapti rules (zero hardcoded date tables).
+ */
 export function getVratUpcomingDates(
   slug: string,
-  location: LocationCoordinates = {
-    name: 'Delhi',
-    country: 'India',
-    latitude: 28.6139,
-    longitude: 77.209,
-    timezone: 5.5,
-    ianaTimezone: 'Asia/Kolkata',
-    regionName: 'Delhi NCR'
-  }
+  location: LocationCoordinates = DEFAULT_VRAT_LOCATION,
+  options: VratScheduleOptions = {}
 ): VratDateEntry[] {
-  const def = getVratBySlug(slug);
+  const normalizedSlug = slug.toLowerCase().trim();
+  const def = getVratBySlug(normalizedSlug);
   if (!def) return [];
 
+  const tzName = location.ianaTimezone || 'Asia/Kolkata';
+  const tzOffset = location.timezone ?? 5.5;
+  const todayInTz = getTodayInTimezone(tzName, tzOffset);
+  const startYear = options.startYear ?? Math.max(2027, todayInTz.year);
+  const monthsCount = options.monthsCount ?? 15; // Full target year + Q1 next year
+  const sampradaya = options.sampradaya ?? 'smarta';
+
+  const days = getDailyAstronomyTimeline(startYear, monthsCount, location);
+  if (days.length < 3) return [];
+
   const results: VratDateEntry[] = [];
-  const years = [2027];
+  const seenOccurrenceKeys = new Set<string>();
 
-  for (const year of years) {
-    // Check specific known target dates or scan months
-    if (slug === 'ekadashi-vrat') {
-      // 24 Ekadashis per year
-      for (let month = 0; month < 12; month++) {
-        // Approximate 11th and 26th day of Hindu months mapped to Gregorian
-        const shuklaDate = new Date(year, month, 12);
-        const krishnaDate = new Date(year, month, 27);
+  const buildCommonFields = (day: DailyAstronomyRecord, tithiBegins: Date, tithiEnds: Date) => ({
+    isoDate: day.civil.isoDate,
+    dayNumber: day.civil.day,
+    monthNumber: day.civil.month,
+    yearNumber: day.civil.year,
+    date: day.noonTs,
+    dateFormatted: formatShortDateInTimezone(day.noonTs, tzName),
+    weekday: formatWeekdayInTimezone(day.noonTs, tzName, 'long'),
+    weekdayShort: formatWeekdayInTimezone(day.noonTs, tzName, 'short'),
+    tithiBegins: formatDateTimeRelativeInTimezone(tithiBegins, tzName, day.civil.isoDate, tzOffset),
+    tithiEnds: formatDateTimeRelativeInTimezone(tithiEnds, tzName, day.civil.isoDate, tzOffset),
+    tithiBeginsIso: tithiBegins.toISOString(),
+    tithiEndsIso: tithiEnds.toISOString(),
+  });
 
-        const ekInfo = EKADASHI_DATABASE[month] || EKADASHI_DATABASE[0];
+  if (normalizedSlug === 'ekadashi-vrat') {
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      const prev = i > 0 ? days[i - 1] : null;
+      const next = days[i + 1];
 
-        results.push({
-          name: `${ekInfo.shukla.name} (${year})`,
-          hindiName: ekInfo.shukla.hindiName,
-          date: shuklaDate,
-          dateFormatted: shuklaDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          weekday: shuklaDate.toLocaleDateString('en-US', { weekday: 'long' }),
-          tithiName: 'Shukla Ekadashi',
-          paksha: 'Shukla Paksha',
-          paranaTime: '06:15 AM – 08:30 AM (Next Day)',
-          paranaDescription: 'Parana on Dwadashi after Sunrise and prior to Dwadashi conclusion',
-          significance: ekInfo.shukla.description
-        });
+      const sunriseTithi = curr.sunriseTithi;
+      const candidateEkadashi = isEkadashi(sunriseTithi);
+      const isVaishnavaDwadashiFallback =
+        sampradaya === 'vaishnava' &&
+        (sunriseTithi === TITHI_INDEX.SHUKLA_DWADASHI || sunriseTithi === TITHI_INDEX.KRISHNA_DWADASHI);
 
-        results.push({
-          name: `${ekInfo.krishna.name} (${year})`,
-          hindiName: ekInfo.krishna.hindiName,
-          date: krishnaDate,
-          dateFormatted: krishnaDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          weekday: krishnaDate.toLocaleDateString('en-US', { weekday: 'long' }),
-          tithiName: 'Krishna Ekadashi',
-          paksha: 'Krishna Paksha',
-          paranaTime: '06:18 AM – 08:45 AM (Next Day)',
-          paranaDescription: 'Parana on Dwadashi after Sunrise and prior to Dwadashi conclusion',
-          significance: ekInfo.krishna.description
-        });
-      }
-    } else if (slug === 'pradosh-vrat') {
-      for (let month = 0; month < 12; month++) {
-        const d1 = new Date(year, month, 14);
-        const d2 = new Date(year, month, 29);
-        results.push({
-          name: `Shukla Pradosh (${d1.toLocaleDateString('en-US', { month: 'short' })} ${year})`,
-          date: d1,
-          dateFormatted: d1.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          weekday: d1.toLocaleDateString('en-US', { weekday: 'long' }),
-          tithiName: 'Shukla Trayodashi',
-          paksha: 'Shukla Paksha',
-          paranaTime: 'Evening after Shiva Aarti or Sunrise Next Day',
-          paranaDescription: 'Pradosha Kaal Puja between 05:45 PM and 08:15 PM',
-          significance: 'Shiva Parvati twilight blessing & peace'
-        });
-        results.push({
-          name: `Krishna Pradosh (${d2.toLocaleDateString('en-US', { month: 'short' })} ${year})`,
-          date: d2,
-          dateFormatted: d2.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          weekday: d2.toLocaleDateString('en-US', { weekday: 'long' }),
-          tithiName: 'Krishna Trayodashi',
-          paksha: 'Krishna Paksha',
-          paranaTime: 'Evening after Shiva Aarti or Sunrise Next Day',
-          paranaDescription: 'Pradosha Kaal Puja between 05:45 PM and 08:15 PM',
-          significance: 'Absolution of debts and planetary afflictions'
-        });
-      }
-    } else if (slug === 'purnima-vrat' || slug === 'satyanarayan-puja') {
-      for (let month = 0; month < 12; month++) {
-        const d = new Date(year, month, 15);
-        results.push({
-          name: `${d.toLocaleDateString('en-US', { month: 'long' })} Purnima Vrat (${year})`,
-          date: d,
-          dateFormatted: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          weekday: d.toLocaleDateString('en-US', { weekday: 'long' }),
-          tithiName: 'Purnima',
-          paksha: 'Shukla Paksha',
-          paranaTime: 'After Chandra Arghya (~07:15 PM)',
-          paranaDescription: 'Satyanarayan Katha in evening followed by Prasad',
-          significance: 'Lord Satyanarayan blessing & mental tranquility'
-        });
-      }
-    } else if (slug === 'amavasya') {
-      for (let month = 0; month < 12; month++) {
-        const d = new Date(year, month, 30);
-        results.push({
-          name: `${d.toLocaleDateString('en-US', { month: 'long' })} Amavasya (${year})`,
-          date: d,
-          dateFormatted: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          weekday: d.toLocaleDateString('en-US', { weekday: 'long' }),
-          tithiName: 'Amavasya',
-          paksha: 'Krishna Paksha',
-          paranaTime: 'After Pitru Tarpan (~01:30 PM)',
-          paranaDescription: 'Aparahna Kaal Tarpan from 11:45 AM to 02:15 PM',
-          significance: 'Ancestral blessings & liberation of negative karmas'
-        });
-      }
-    } else if (slug === 'sankashti-chaturthi') {
-      for (let month = 0; month < 12; month++) {
-        const d = new Date(year, month, 20);
-        results.push({
-          name: `Sankashti Chaturthi (${d.toLocaleDateString('en-US', { month: 'short' })} ${year})`,
-          date: d,
-          dateFormatted: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          weekday: d.toLocaleDateString('en-US', { weekday: 'long' }),
-          tithiName: 'Krishna Chaturthi',
-          paksha: 'Krishna Paksha',
-          paranaTime: 'Exact Moonrise Time (~08:45 PM – 09:30 PM)',
-          paranaDescription: 'Break fast only after sighting Moon and offering Arghya',
-          significance: 'Lord Ganesha obstacle dispeller'
-        });
-      }
-    } else if (slug === 'masik-shivaratri') {
-      for (let month = 0; month < 12; month++) {
-        const d = new Date(year, month, 28);
-        results.push({
-          name: `Masik Shivaratri (${d.toLocaleDateString('en-US', { month: 'short' })} ${year})`,
-          date: d,
-          dateFormatted: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-          weekday: d.toLocaleDateString('en-US', { weekday: 'long' }),
-          tithiName: 'Krishna Chaturdashi',
-          paksha: 'Krishna Paksha',
-          paranaTime: 'Next morning after Sunrise (06:15 AM)',
-          paranaDescription: 'Nishita Kaal Puja window 11:45 PM to 12:35 AM',
-          significance: 'Shiva Lingodbhava midnight blessing'
-        });
-      }
-    } else if (slug === 'navratri') {
-      // Chaitra Navratri (March/April) and Sharadiya Navratri (Oct/Nov)
-      const chaitra = year === 2026 ? new Date(2026, 2, 20) : new Date(2027, 3, 7);
-      const sharadiya = year === 2026 ? new Date(2026, 9, 11) : new Date(2027, 8, 30);
+      let observed = false;
+      let targetEkadashiNum = sunriseTithi;
+      let vaishnavaSplitNote = '';
 
-      results.push({
-        name: `Chaitra Navratri Ghatasthapana (${year})`,
-        hindiName: 'चैत्र नवरात्रि घटस्थापना',
-        date: chaitra,
-        dateFormatted: chaitra.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-        weekday: chaitra.toLocaleDateString('en-US', { weekday: 'long' }),
-        tithiName: 'Shukla Pratipada',
-        paksha: 'Shukla Paksha',
-        paranaTime: 'Navami or Dashami morning after Kanya Pujan',
-        paranaDescription: 'Kalash Sthapana in Abhijit Muhurat: 11:45 AM – 12:35 PM',
-        significance: 'Nine manifestations of Divine Mother Durga'
-      });
+      if (candidateEkadashi) {
+        const dashamiNum = sunriseTithi === TITHI_INDEX.SHUKLA_EKADASHI
+          ? TITHI_INDEX.SHUKLA_DASHAMI
+          : TITHI_INDEX.KRISHNA_DASHAMI;
+        const touchesDashamiToday = curr.arunodayaStartTithi === dashamiNum;
+        const nextIsAlsoEkadashi = next.sunriseTithi === sunriseTithi;
+        const prevWasAlsoEkadashi = prev !== null && prev.sunriseTithi === sunriseTithi;
+        const prevTouchedDashami = prev !== null && prev.sunriseTithi === sunriseTithi && prev.arunodayaStartTithi === dashamiNum;
+
+        if (touchesDashamiToday) {
+          if (nextIsAlsoEkadashi) {
+            observed = false; // Shuddha Ekadashi tomorrow abandons Dashami-viddha Day 1 for both Smarta & Vaishnava
+          } else if (sampradaya === 'vaishnava') {
+            observed = false; // Deferred to Maha-Dwadashi tomorrow
+          } else {
+            observed = true;
+            vaishnavaSplitNote = `Vaishnava Ekadashi observed on ${formatShortDateInTimezone(next.noonTs, tzName)}. `;
+          }
+        } else if (prevWasAlsoEkadashi) {
+          if (prevTouchedDashami) {
+            observed = true; // Yesterday abandoned due to Dashami Vedha -> today is Shuddha for both
+          } else {
+            observed = sampradaya === 'vaishnava'; // Vriddhi Day 2 -> Vaishnava only
+          }
+        } else if (nextIsAlsoEkadashi) {
+          if (sampradaya === 'vaishnava') {
+            observed = false;
+          } else {
+            observed = true;
+            vaishnavaSplitNote = `Vaishnava Ekadashi observed on ${formatShortDateInTimezone(next.noonTs, tzName)}. `;
+          }
+        } else {
+          observed = true;
+        }
+      } else if (isVaishnavaDwadashiFallback && prev) {
+        const pushedEkNum = sunriseTithi === TITHI_INDEX.SHUKLA_DWADASHI
+          ? TITHI_INDEX.SHUKLA_EKADASHI
+          : TITHI_INDEX.KRISHNA_EKADASHI;
+        const pushedDashami = pushedEkNum === TITHI_INDEX.SHUKLA_EKADASHI ? 10 : TITHI_INDEX.KRISHNA_DASHAMI;
+        if (prev.sunriseTithi === pushedEkNum && prev.arunodayaStartTithi === pushedDashami) {
+          observed = true;
+          targetEkadashiNum = pushedEkNum;
+          vaishnavaSplitNote = 'Maha-Dwadashi Vaishnava fast (previous day was Dashami-Viddha). ';
+        }
+      }
+
+      if (!observed) continue;
+
+      const isShukla = targetEkadashiNum === TITHI_INDEX.SHUKLA_EKADASHI;
+      const bounds = findTithiBoundaries(targetEkadashiNum, curr.sunrise);
+      const occKey = `${targetEkadashiNum}:${bounds.begins.toISOString().slice(0, 10)}`;
+      if (seenOccurrenceKeys.has(occKey)) continue;
+      seenOccurrenceKeys.add(occKey);
+
+      // Next-day Parana (on Dwadashi after Sunrise & Hari Vasara)
+      const dwadashiNum = targetEkadashiNum + 1;
+      const dwadashiBounds = findTithiBoundaries(dwadashiNum, bounds.ends.getTime() + 6 * 3600000);
+      const dwadashiDurationMs = Math.max(3600000, dwadashiBounds.ends.getTime() - bounds.ends.getTime());
+      const hariVasaraEnd = new Date(bounds.ends.getTime() + dwadashiDurationMs / 4);
+      const nextSunrise = next.sunrise;
+
+      let paranaStart: Date;
+      let paranaEnd: Date;
+      let paranaSuffix = '';
+
+      if (dwadashiBounds.ends.getTime() <= nextSunrise.getTime()) {
+        // Rare Kshaya Dwadashi ending prior to next morning's sunrise -> immediate Pratah Parana
+        paranaStart = nextSunrise;
+        paranaEnd = new Date(nextSunrise.getTime() + 2 * 3600 * 1000);
+        paranaSuffix = 'Dwadashi concluded prior to sunrise; break fast promptly at Sunrise.';
+      } else {
+        paranaStart = hariVasaraEnd.getTime() > nextSunrise.getTime() ? hariVasaraEnd : nextSunrise;
+        // Prefer concluding before Madhyahna ends unless Hari Vasara ends after Madhyahna (extend to Sunset/Dwadashi end)
+        const upperLimit =
+          paranaStart.getTime() >= next.madhyahnaEnd.getTime()
+            ? next.sunset.getTime()
+            : next.madhyahnaEnd.getTime();
+        paranaEnd = new Date(Math.min(dwadashiBounds.ends.getTime(), upperLimit));
+        if (paranaEnd.getTime() <= paranaStart.getTime()) {
+          paranaEnd = dwadashiBounds.ends;
+        }
+        if (paranaStart.getTime() >= dwadashiBounds.ends.getTime()) {
+          paranaStart = nextSunrise;
+          paranaEnd = dwadashiBounds.ends;
+        }
+        const hvLabel = formatTime12hInTimezone(hariVasaraEnd, tzName, tzOffset);
+        paranaSuffix = `Break fast on Dwadashi (${formatInTimezone(next.noonTs, tzName, { month: 'short', day: 'numeric' })}) after Hari Vasara (${hvLabel}).`;
+      }
+
+      const monthIdx = isShukla ? curr.amantaMonthIndex : curr.purnimantaMonthIndex;
+      const monthInfo = EKADASHI_DATABASE[monthIdx] || EKADASHI_DATABASE[0];
+      const ekInfo = isShukla ? monthInfo.shukla : monthInfo.krishna;
+      const vratTitle = curr.isAdhika
+        ? (isShukla ? `Padmini Ekadashi (${curr.civil.year})` : `Parama Ekadashi (${curr.civil.year})`)
+        : `${ekInfo.name} (${curr.civil.year})`;
+      const vratHindi = curr.isAdhika
+        ? (isShukla ? 'पद्मिनी एकादशी' : 'परमा एकादशी')
+        : ekInfo.hindiName;
+      const nextMd = formatInTimezone(next.noonTs, tzName, { month: 'short', day: 'numeric' });
+      const paranaWindowStr = `${formatWindowInTimezone(paranaStart, paranaEnd, tzName, tzOffset)} (${nextMd})`;
 
       results.push({
-        name: `Sharadiya Navratri Ghatasthapana (${year})`,
-        hindiName: 'शारदीय नवरात्रि घटस्थापना',
-        date: sharadiya,
-        dateFormatted: sharadiya.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-        weekday: sharadiya.toLocaleDateString('en-US', { weekday: 'long' }),
-        tithiName: 'Shukla Pratipada',
-        paksha: 'Shukla Paksha',
-        paranaTime: 'Navami or Dashami morning after Kanya Pujan',
-        paranaDescription: 'Kalash Sthapana in Abhijit Muhurat: 11:45 AM – 12:35 PM',
-        significance: 'Grand triumph of Durga over Mahishasura'
-      });
-    } else if (slug === 'diwali') {
-      const diwaliDate = year === 2026 ? new Date(2026, 10, 8) : new Date(2027, 9, 29);
-      results.push({
-        name: `Diwali Lakshmi Puja (${year})`,
-        hindiName: 'दीपावली महालक्ष्मी पूजन',
-        date: diwaliDate,
-        dateFormatted: diwaliDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-        weekday: diwaliDate.toLocaleDateString('en-US', { weekday: 'long' }),
-        tithiName: 'Amavasya',
-        paksha: 'Krishna Paksha',
-        paranaTime: 'Post Lakshmi Puja Aarti (~08:30 PM)',
-        paranaDescription: 'Lakshmi Puja Pradosha Window: 05:35 PM – 07:30 PM (Vrishabha Sthira Lagna)',
-        significance: 'Maha Lakshmi, Lord Ganesha, and Kuber Puja'
-      });
-    } else if (slug === 'karwa-chauth') {
-      const kcDate = year === 2026 ? new Date(2026, 9, 29) : new Date(2027, 9, 18);
-      results.push({
-        name: `Karwa Chauth Fast (${year})`,
-        hindiName: 'करवा चौथ व्रत',
-        date: kcDate,
-        dateFormatted: kcDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-        weekday: kcDate.toLocaleDateString('en-US', { weekday: 'long' }),
-        tithiName: 'Krishna Chaturthi',
-        paksha: 'Krishna Paksha',
-        paranaTime: 'Chandrodaya (~08:15 PM)',
-        paranaDescription: 'Offer water to Moon through Chhalni, then drink water from spouse',
-        significance: 'Longevity, conjugal bliss, and health for spouse'
+        name: vratTitle,
+        hindiName: vratHindi,
+        ...buildCommonFields(curr, bounds.begins, bounds.ends),
+        tithiName: isShukla ? 'Shukla Ekadashi' : 'Krishna Ekadashi',
+        paksha: isShukla ? 'Shukla Paksha' : 'Krishna Paksha',
+        paranaTime: paranaWindowStr,
+        pujaWindow: paranaWindowStr,
+        paranaStartIso: paranaStart.toISOString(),
+        paranaEndIso: paranaEnd.toISOString(),
+        paranaDescription: `${vaishnavaSplitNote}${paranaSuffix}`,
+        significance: ekInfo.description,
       });
     }
+    return results;
+  }
+
+  if (normalizedSlug === 'pradosh-vrat') {
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      const prev = i > 0 ? days[i - 1] : null;
+      const next = days[i + 1];
+
+      for (const targetTrayodashi of [TITHI_INDEX.SHUKLA_TRAYODASHI, TITHI_INDEX.KRISHNA_TRAYODASHI]) {
+        const vCurr = getTithiOverlapWithWindow(targetTrayodashi, curr.pradoshaStart, curr.pradoshaEnd);
+        if (!vCurr.overlaps) continue;
+
+        if (prev) {
+          const vPrev = getTithiOverlapWithWindow(targetTrayodashi, prev.pradoshaStart, prev.pradoshaEnd);
+          if (vPrev.overlaps && vCurr.fraction - vPrev.fraction <= 0.1) {
+            continue; // Previous evening already captured this Trayodashi Pradosha
+          }
+        }
+        const vNext = getTithiOverlapWithWindow(targetTrayodashi, next.pradoshaStart, next.pradoshaEnd);
+        if (vNext.overlaps && vNext.fraction - vCurr.fraction > 0.1) {
+          continue; // Next evening has strictly larger Pradosh Kaal coverage
+        }
+
+        const bounds = findTithiBoundaries(targetTrayodashi, curr.pradoshaStart);
+        const occKey = `${targetTrayodashi}:${bounds.begins.toISOString().slice(0, 10)}`;
+        if (seenOccurrenceKeys.has(occKey)) continue;
+        seenOccurrenceKeys.add(occKey);
+
+        const isShukla = targetTrayodashi === TITHI_INDEX.SHUKLA_TRAYODASHI;
+        const prefixEn = PRADOSH_WEEKDAY_EN[curr.weekdayIndex] || 'Soma';
+        const prefixHi = PRADOSH_WEEKDAY_HI[curr.weekdayIndex] || 'सोम';
+        const pujaStart = new Date(Math.max(curr.pradoshaStart.getTime(), bounds.begins.getTime()));
+        const pujaEnd = new Date(Math.min(curr.pradoshaEnd.getTime(), bounds.ends.getTime()));
+        const pujaWindow = formatWindowInTimezone(
+          pujaStart,
+          pujaEnd.getTime() > pujaStart.getTime() ? pujaEnd : curr.pradoshaEnd,
+          tzName,
+          tzOffset
+        );
+
+        results.push({
+          name: `${prefixEn} Pradosh Vrat (${isShukla ? 'Shukla' : 'Krishna'})`,
+          hindiName: `${prefixHi} प्रदोष व्रत`,
+          ...buildCommonFields(curr, bounds.begins, bounds.ends),
+          tithiName: isShukla ? 'Shukla Trayodashi' : 'Krishna Trayodashi',
+          paksha: isShukla ? 'Shukla Paksha' : 'Krishna Paksha',
+          paranaTime: `Pradosh Puja: ${pujaWindow}`,
+          pujaWindow,
+          paranaDescription: `Sunset twilight worship during Pradosh Kaal (${formatWindowInTimezone(curr.pradoshaStart, curr.pradoshaEnd, tzName, tzOffset)}); break fast after Shiva Aarti or next sunrise.`,
+          significance: 'Shiva–Parvati twilight worship, planetary harmony & obstacle removal',
+        });
+      }
+    }
+    return results;
+  }
+
+  if (normalizedSlug === 'masik-shivaratri') {
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      const prev = i > 0 ? days[i - 1] : null;
+      const next = days[i + 1];
+
+      const vCurr = getTithiOverlapWithWindow(TITHI_INDEX.KRISHNA_CHATURDASHI, curr.nishitaStart, curr.nishitaEnd);
+      if (!vCurr.overlaps) continue;
+
+      if (prev) {
+        const vPrev = getTithiOverlapWithWindow(TITHI_INDEX.KRISHNA_CHATURDASHI, prev.nishitaStart, prev.nishitaEnd);
+        if (vPrev.overlaps && vCurr.fraction - vPrev.fraction <= 0.1) continue;
+      }
+      const vNext = getTithiOverlapWithWindow(TITHI_INDEX.KRISHNA_CHATURDASHI, next.nishitaStart, next.nishitaEnd);
+      if (vNext.overlaps && vNext.fraction - vCurr.fraction > 0.1) continue;
+
+      const bounds = findTithiBoundaries(TITHI_INDEX.KRISHNA_CHATURDASHI, curr.nishitaStart);
+      const occKey = `29:${bounds.begins.toISOString().slice(0, 10)}`;
+      if (seenOccurrenceKeys.has(occKey)) continue;
+      seenOccurrenceKeys.add(occKey);
+
+      const pujaStart = new Date(Math.max(curr.nishitaStart.getTime(), bounds.begins.getTime()));
+      const pujaEnd = new Date(Math.min(curr.nishitaEnd.getTime(), bounds.ends.getTime()));
+      const nishitaStr = formatWindowInTimezone(
+        pujaStart,
+        pujaEnd.getTime() > pujaStart.getTime() ? pujaEnd : curr.nishitaEnd,
+        tzName,
+        tzOffset
+      );
+      const isMahaShivaratri = curr.purnimantaMonthIndex === 11 || curr.amantaMonthIndex === 10;
+      const nextMorningSunrise = formatTime12hInTimezone(next.sunrise, tzName, tzOffset);
+
+      results.push({
+        name: isMahaShivaratri && !curr.isAdhika
+          ? `Maha Shivaratri / ${curr.purnimantaMonthName} Masik Shivaratri`
+          : `Masik Shivaratri (${curr.purnimantaMonthName})`,
+        hindiName: isMahaShivaratri && !curr.isAdhika ? 'महाशिवरात्रि / मासिक शिवरात्रि' : 'मासिक शिवरात्रि',
+        ...buildCommonFields(curr, bounds.begins, bounds.ends),
+        tithiName: 'Krishna Chaturdashi',
+        paksha: 'Krishna Paksha',
+        paranaTime: `Nishita Puja: ${nishitaStr}`,
+        pujaWindow: nishitaStr,
+        paranaDescription: `Midnight Nishita Kaal worship ${nishitaStr}; break fast next morning after sunrise (${nextMorningSunrise}).`,
+        significance: isMahaShivaratri ? 'Supreme cosmic night of Lord Shiva & Lingodbhava' : 'Midnight Shiva Abhishekam & inner purification',
+      });
+    }
+    return results;
+  }
+
+  if (normalizedSlug === 'amavasya') {
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      const next = days[i + 1];
+
+      // Evaluate each Amavasya occurrence using Aparahna (Pitru Tarpan) & Udaya precedence
+      const currHasUdaya = curr.sunriseTithi === TITHI_INDEX.KRISHNA_AMAVASYA;
+      const vCurrAparahna = getTithiOverlapWithWindow(TITHI_INDEX.KRISHNA_AMAVASYA, curr.aparahnaStart, curr.aparahnaEnd);
+      if (!currHasUdaya && !vCurrAparahna.overlaps) continue;
+
+      const vNextAparahna = getTithiOverlapWithWindow(TITHI_INDEX.KRISHNA_AMAVASYA, next.aparahnaStart, next.aparahnaEnd);
+      // If Amavasya starts mid-day after sunrise and also spans tomorrow's Aparahna more strongly, defer if tomorrow has Udaya
+      if (!currHasUdaya && next.sunriseTithi === TITHI_INDEX.KRISHNA_AMAVASYA && vNextAparahna.fraction >= vCurrAparahna.fraction) {
+        continue;
+      }
+
+      const anchor = vCurrAparahna.overlaps ? curr.aparahnaStart : curr.sunrise;
+      const bounds = findTithiBoundaries(TITHI_INDEX.KRISHNA_AMAVASYA, anchor);
+      const occKey = `30:${bounds.begins.toISOString().slice(0, 10)}`;
+      if (seenOccurrenceKeys.has(occKey)) continue;
+      seenOccurrenceKeys.add(occKey);
+
+      const isSomvati = curr.weekdayIndex === 1;
+      const isShani = curr.weekdayIndex === 6;
+      const monthNamePurn = curr.purnimantaMonthName;
+      const monthNameAm = curr.amantaMonthName;
+      const isMauni = !curr.isAdhika && monthNamePurn === 'Magha';
+      const title = isSomvati
+        ? `Somvati Amavasya (${monthNamePurn})`
+        : isShani
+          ? `Shani Amavasya (${monthNamePurn})`
+          : isMauni
+            ? 'Mauni / Magha Amavasya'
+            : `${monthNamePurn} Amavasya`;
+      const hindiTitle = isSomvati
+        ? 'सोमवती अमावस्या'
+        : isShani
+          ? 'शनि अमावस्या'
+          : isMauni
+            ? 'मौनी अमावस्या'
+            : 'दर्श / स्नान-दान अमावस्या';
+
+      const tarpanStart = vCurrAparahna.overlaps
+        ? new Date(Math.max(curr.aparahnaStart.getTime(), bounds.begins.getTime()))
+        : curr.aparahnaStart;
+      const tarpanEnd = vCurrAparahna.overlaps
+        ? new Date(Math.min(curr.aparahnaEnd.getTime(), bounds.ends.getTime()))
+        : bounds.ends;
+      const tarpanStr = tarpanEnd.getTime() > tarpanStart.getTime()
+        ? formatWindowInTimezone(tarpanStart, tarpanEnd, tzName, tzOffset)
+        : `Until ${formatTime12hInTimezone(bounds.ends, tzName, tzOffset)}`;
+
+      results.push({
+        name: title,
+        hindiName: hindiTitle,
+        ...buildCommonFields(curr, bounds.begins, bounds.ends),
+        tithiName: 'Krishna Amavasya',
+        paksha: 'Krishna Paksha',
+        paranaTime: `Tarpan: ${tarpanStr}`,
+        pujaWindow: tarpanStr,
+        paranaDescription: `Aparahna Pitru Tarpan (${tarpanStr}) • Purnimanta ${monthNamePurn} / Amanta ${monthNameAm}.`,
+        significance: isSomvati
+          ? 'Auspicious Monday Amavasya for Peepal Parikrama & Pitru peace'
+          : 'Ancestral Pitru Tarpan, sacred bath & charity',
+      });
+    }
+    return results;
+  }
+
+  if (normalizedSlug === 'purnima-vrat' || normalizedSlug === 'satyanarayan-puja') {
+    const isSatya = normalizedSlug === 'satyanarayan-puja';
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      const prev = i > 0 ? days[i - 1] : null;
+      const next = days[i + 1];
+
+      const vCurrPradosh = getTithiOverlapWithWindow(TITHI_INDEX.SHUKLA_PURNIMA, curr.pradoshaStart, curr.pradoshaEnd);
+      const currHasUdaya = curr.sunriseTithi === TITHI_INDEX.SHUKLA_PURNIMA;
+
+      // Vrat & Satyanarayan Puja prioritize evening Pradosh/Moonrise vyapti; fall back to Udaya only if neither evening touches Purnima
+      let selected = false;
+      if (vCurrPradosh.overlaps) {
+        const vPrevPradosh = prev ? getTithiOverlapWithWindow(TITHI_INDEX.SHUKLA_PURNIMA, prev.pradoshaStart, prev.pradoshaEnd) : null;
+        const vNextPradosh = getTithiOverlapWithWindow(TITHI_INDEX.SHUKLA_PURNIMA, next.pradoshaStart, next.pradoshaEnd);
+        if (vPrevPradosh?.overlaps && vCurrPradosh.fraction - vPrevPradosh.fraction <= 0.1) {
+          selected = false;
+        } else if (vNextPradosh.overlaps && vNextPradosh.fraction - vCurrPradosh.fraction > 0.1) {
+          selected = false;
+        } else {
+          selected = true;
+        }
+      } else if (currHasUdaya) {
+        const prevAlreadyEvening = prev ? getTithiOverlapWithWindow(TITHI_INDEX.SHUKLA_PURNIMA, prev.pradoshaStart, prev.pradoshaEnd).overlaps : false;
+        if (!prevAlreadyEvening) {
+          selected = true;
+        }
+      }
+
+      if (!selected) continue;
+
+      const anchor = vCurrPradosh.overlaps ? curr.pradoshaStart : curr.sunrise;
+      const bounds = findTithiBoundaries(TITHI_INDEX.SHUKLA_PURNIMA, anchor);
+      const occKey = `15:${bounds.begins.toISOString().slice(0, 10)}`;
+      if (seenOccurrenceKeys.has(occKey)) continue;
+      seenOccurrenceKeys.add(occKey);
+
+      const moon = curr.getMoonTimes();
+      const moonriseStr = moon.moonriseDate
+        ? formatTime12hInTimezone(moon.moonriseDate, tzName, tzOffset)
+        : moon.moonriseLabel;
+      const pujaStart = curr.pradoshaStart;
+      const pujaEnd = vCurrPradosh.overlaps
+        ? new Date(Math.min(curr.pradoshaEnd.getTime(), bounds.ends.getTime()))
+        : curr.pradoshaEnd;
+      const eveningStr = pujaEnd.getTime() > pujaStart.getTime()
+        ? formatWindowInTimezone(pujaStart, pujaEnd, tzName, tzOffset)
+        : `Ends ${formatTime12hInTimezone(bounds.ends, tzName, tzOffset)}`;
+
+      const monthName = curr.isAdhika ? `Adhika ${curr.amantaMonthName}` : curr.amantaMonthName;
+      results.push({
+        name: isSatya
+          ? `${monthName} Satyanarayan Puja (${curr.civil.year})`
+          : `${monthName} Purnima Vrat (${curr.civil.year})`,
+        hindiName: isSatya ? `${monthName} सत्यनारायण पूर्णिमा` : `${monthName} पूर्णिमा`,
+        ...buildCommonFields(curr, bounds.begins, bounds.ends),
+        tithiName: 'Shukla Purnima',
+        paksha: 'Shukla Paksha',
+        paranaTime: isSatya ? `Puja: ${eveningStr}` : `Moonrise: ${moonriseStr}`,
+        pujaWindow: eveningStr,
+        moonriseTime: moonriseStr,
+        moonriseIso: moon.moonriseDate?.toISOString(),
+        paranaDescription: `Evening Pradosh / Satyanarayan Puja window ${eveningStr}; local Chandra Arghya around ${moonriseStr}.`,
+        significance: isSatya
+          ? 'Lord Satyanarayan Katha & full-moon spiritual nourishment'
+          : 'Chandra Arghya, Satyanarayan worship & holy charity',
+      });
+    }
+    return results;
+  }
+
+  if (normalizedSlug === 'sankashti-chaturthi') {
+    const chaturthiCandidates: Array<{ curr: DailyAstronomyRecord; mrDate: Date | null; mrLabel: string; mrHasTithi: boolean }> = [];
+
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      // Fast pre-filter: Krishna Chaturthi (19) only occurs near days with sunrise Tithi 18, 19, or 20
+      if (curr.sunriseTithi < 18 || curr.sunriseTithi > 20) continue;
+      const moon = curr.getMoonTimes();
+      const mrHasTithi = Boolean(
+        moon.moonriseDate &&
+        getTithiIndexAtTimestamp(moon.moonriseDate, location) === TITHI_INDEX.KRISHNA_CHATURTHI
+      );
+      if (mrHasTithi || curr.sunriseTithi === TITHI_INDEX.KRISHNA_CHATURTHI) {
+        chaturthiCandidates.push({
+          curr,
+          mrDate: moon.moonriseDate,
+          mrLabel: moon.moonriseDate
+            ? formatTime12hInTimezone(moon.moonriseDate, tzName, tzOffset)
+            : moon.moonriseLabel,
+          mrHasTithi,
+        });
+      }
+    }
+
+    // Group candidates by lunar occurrence (Chaturthi bounds) so Moonrise-Vyapti strictly wins over Udaya fallback
+    const groupedByOcc = new Map<string, { bounds: ReturnType<typeof findTithiBoundaries>; items: typeof chaturthiCandidates }>();
+    for (const cand of chaturthiCandidates) {
+      const anchor = cand.mrHasTithi && cand.mrDate ? cand.mrDate : cand.curr.sunrise;
+      const bounds = findTithiBoundaries(TITHI_INDEX.KRISHNA_CHATURTHI, anchor);
+      const occKey = `19:${bounds.begins.toISOString().slice(0, 10)}`;
+      const bucket = groupedByOcc.get(occKey);
+      if (bucket) {
+        bucket.items.push(cand);
+      } else {
+        groupedByOcc.set(occKey, { bounds, items: [cand] });
+      }
+    }
+
+    for (const { bounds, items } of groupedByOcc.values()) {
+      const chosen = items.find((c) => c.mrHasTithi) || items[0];
+      if (!chosen) continue;
+
+      const { curr, mrDate, mrLabel, mrHasTithi } = chosen;
+      const isAngaraki = curr.weekdayIndex === 2;
+      const isSakat = !curr.isAdhika && (curr.purnimantaMonthName === 'Magha' || curr.civil.month === 1);
+      const fields = buildCommonFields(curr, bounds.begins, bounds.ends);
+      const paranaText = mrHasTithi
+        ? `Moonrise at ${mrLabel}`
+        : `Chaturthi ends ${fields.tithiEnds} (Moonrise: ${mrLabel})`;
+      const paranaDesc = mrHasTithi
+        ? `Break fast only after local Moonrise (${mrLabel}) and offering Chandra–Ganesha Arghya on ${SANSKRIT_WEEKDAY_HI[curr.weekdayIndex] || curr.civil.isoDate}.`
+        : `Krishna Chaturthi spans strictly between consecutive moonrises; observed on Udaya Chaturthi per Dharmasindhu (Chaturthi ends ${fields.tithiEnds}; Moonrise at ${mrLabel}).`;
+
+      results.push({
+        name: isAngaraki
+          ? `Angaraki Sankashti Chaturthi (${curr.purnimantaMonthName})`
+          : isSakat
+            ? 'Sakat Chauth / Lambodara Sankashti'
+            : `Sankashti Chaturthi (${curr.purnimantaMonthName})`,
+        hindiName: isAngaraki
+          ? 'अंगारकी संकष्टी चतुर्थी'
+          : isSakat
+            ? 'सकट चौथ (संकष्टी चतुर्थी)'
+            : 'संकष्टी चतुर्थी',
+        ...fields,
+        tithiName: 'Krishna Chaturthi',
+        paksha: 'Krishna Paksha',
+        paranaTime: paranaText,
+        pujaWindow: mrHasTithi ? `Moonrise ${mrLabel}` : `Until ${fields.tithiEnds}`,
+        moonriseTime: mrLabel,
+        moonriseIso: mrDate?.toISOString(),
+        paranaDescription: paranaDesc,
+        significance: isAngaraki
+          ? 'Rare Tuesday Angaraki Ganesha fast dispelling debt & hurdles'
+          : 'Lord Ganesha obstacle-removing fast concluded at Chandrodaya',
+      });
+    }
+    return results;
+  }
+
+  if (normalizedSlug === 'navratri') {
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      if (curr.isAdhika || curr.sunriseTithi !== TITHI_INDEX.SHUKLA_PRATIPADA) continue;
+      if (curr.amantaMonthIndex !== 0 && curr.amantaMonthIndex !== 6) continue;
+
+      const bounds = findTithiBoundaries(TITHI_INDEX.SHUKLA_PRATIPADA, curr.sunrise);
+      const isChaitra = curr.amantaMonthIndex === 0;
+      const occKey = `navratri:${isChaitra ? 'chaitra' : 'sharad'}:${curr.civil.year}`;
+      if (seenOccurrenceKeys.has(occKey)) continue;
+      seenOccurrenceKeys.add(occKey);
+
+      const abhijit = computeAbhijitWindow(curr);
+      const abhijitStr = formatWindowInTimezone(abhijit.start, abhijit.end, tzName, tzOffset);
+      const ghatStart = formatTime12hInTimezone(curr.sunrise, tzName, tzOffset);
+
+      results.push({
+        name: isChaitra
+          ? `Chaitra Navratri Ghatasthapana (${curr.civil.year})`
+          : `Sharadiya Navratri Ghatasthapana (${curr.civil.year})`,
+        hindiName: isChaitra ? 'चैत्र नवरात्रि घटस्थापना' : 'शारदीय नवरात्रि घटस्थापना',
+        ...buildCommonFields(curr, bounds.begins, bounds.ends),
+        tithiName: 'Shukla Pratipada',
+        paksha: 'Shukla Paksha',
+        paranaTime: `Abhijit Muhurat: ${abhijitStr}`,
+        pujaWindow: `${ghatStart} – ${formatTime12hInTimezone(abhijit.end, tzName, tzOffset)}`,
+        paranaDescription: `Kalash Sthapana morning window after sunrise (${ghatStart}) or supreme Abhijit Muhurat (${abhijitStr}).`,
+        significance: isChaitra
+          ? 'Vasanta Navratri & Hindu New Year Samvatsara beginning'
+          : 'Nine nights of Maa Navadurga leading to Vijayadashami',
+      });
+    }
+    return results;
+  }
+
+  if (normalizedSlug === 'diwali') {
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      const next = days[i + 1];
+      // Diwali is non-Adhika Kartika (amantaMonthIndex === 7) Amavasya prevailing in Pradosh Kaal
+      if (curr.isAdhika || (curr.amantaMonthIndex !== 7 && next.amantaMonthIndex !== 7)) continue;
+
+      const vCurr = getTithiOverlapWithWindow(TITHI_INDEX.KRISHNA_AMAVASYA, curr.pradoshaStart, curr.pradoshaEnd);
+      if (!vCurr.overlaps) continue;
+
+      const vNext = getTithiOverlapWithWindow(TITHI_INDEX.KRISHNA_AMAVASYA, next.pradoshaStart, next.pradoshaEnd);
+      if (vNext.overlaps && vNext.fraction - vCurr.fraction > 0.1) continue;
+
+      const bounds = findTithiBoundaries(TITHI_INDEX.KRISHNA_AMAVASYA, curr.pradoshaStart);
+      const occKey = `diwali:${curr.civil.year}`;
+      if (seenOccurrenceKeys.has(occKey)) continue;
+      seenOccurrenceKeys.add(occKey);
+
+      const pujaStart = new Date(Math.max(curr.pradoshaStart.getTime(), bounds.begins.getTime()));
+      const pujaEnd = new Date(Math.min(curr.pradoshaEnd.getTime(), bounds.ends.getTime()));
+      const lakshmiWindow = formatWindowInTimezone(
+        pujaStart,
+        pujaEnd.getTime() > pujaStart.getTime() ? pujaEnd : curr.pradoshaEnd,
+        tzName,
+        tzOffset
+      );
+
+      results.push({
+        name: `Diwali Lakshmi Puja (${curr.civil.year})`,
+        hindiName: 'दीपावली महालक्ष्मी पूजन',
+        ...buildCommonFields(curr, bounds.begins, bounds.ends),
+        tithiName: 'Krishna Amavasya',
+        paksha: 'Krishna Paksha',
+        paranaTime: `Lakshmi Puja: ${lakshmiWindow}`,
+        pujaWindow: lakshmiWindow,
+        paranaDescription: `Pradosha Kaal Lakshmi–Ganesha Puja window: ${lakshmiWindow}.`,
+        significance: 'Kartika Amavasya Maha Lakshmi, Ganesha & Kuber Puja',
+      });
+    }
+    return results;
+  }
+
+  if (normalizedSlug === 'karwa-chauth') {
+    for (let i = 0; i < days.length - 1; i++) {
+      const curr = days[i];
+      if (curr.isAdhika || curr.purnimantaMonthIndex !== 7) continue; // Kartika Krishna Paksha
+      if (curr.sunriseTithi < 18 || curr.sunriseTithi > 20) continue;
+
+      const moon = curr.getMoonTimes();
+      if (!moon.moonriseDate) continue;
+
+      const tithiAtMoonrise = getTithiIndexAtTimestamp(moon.moonriseDate, location);
+      if (tithiAtMoonrise !== TITHI_INDEX.KRISHNA_CHATURTHI) continue;
+
+      const bounds = findTithiBoundaries(TITHI_INDEX.KRISHNA_CHATURTHI, moon.moonriseDate);
+      const occKey = `karwa-chauth:${curr.civil.year}`;
+      if (seenOccurrenceKeys.has(occKey)) continue;
+      seenOccurrenceKeys.add(occKey);
+
+      const moonriseStr = formatTime12hInTimezone(moon.moonriseDate, tzName, tzOffset);
+      const pujaStart = curr.pradoshaStart;
+      const pujaEnd = new Date(curr.pradoshaStart.getTime() + 75 * 60000);
+      const pujaStr = formatWindowInTimezone(pujaStart, pujaEnd, tzName, tzOffset);
+
+      results.push({
+        name: `Karwa Chauth Fast (${curr.civil.year})`,
+        hindiName: 'करवा चौथ व्रत',
+        ...buildCommonFields(curr, bounds.begins, bounds.ends),
+        tithiName: 'Krishna Chaturthi',
+        paksha: 'Krishna Paksha',
+        paranaTime: `Moonrise at ${moonriseStr}`,
+        pujaWindow: pujaStr,
+        moonriseTime: moonriseStr,
+        moonriseIso: moon.moonriseDate.toISOString(),
+        paranaDescription: `Evening puja window ${pujaStr}; offer Chandra Arghya at Moonrise (${moonriseStr}).`,
+        significance: 'Kartika Krishna Chaturthi Nirjala fast for spouse longevity',
+      });
+    }
+    return results;
   }
 
   return results;
 }
+
 

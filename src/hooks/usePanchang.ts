@@ -25,6 +25,13 @@ import {
   HolidayAndEclipseDetails
 } from '../lib/eclipses-and-holidays';
 import { usePanchangAutoSync } from './usePanchangAutoSync';
+import {
+  addCivilDays,
+  getCanonicalNoonTimestamp,
+  getCivilDateInTimezone,
+  getCivilWeekdayIndex,
+  getPostSunriseReferenceTimestamp,
+} from '../lib/date-utils';
 
 // Comprehensive timezone mapping for city and country lookup fallbacks
 export const CITY_TIMEZONE_MAP: Record<string, string> = {
@@ -323,7 +330,13 @@ export function usePanchang(options: UsePanchangOptions = {}): PanchangState {
   const [selectedDate, setSelectedDateState] = useState<Date>(
     () =>
       options.initialDate ||
-      (options.initialTimestamp !== undefined ? new Date(options.initialTimestamp) : new Date())
+      (options.initialTimestamp !== undefined
+        ? new Date(options.initialTimestamp)
+        : getPostSunriseReferenceTimestamp(
+            options.initialLocation?.ianaTimezone || 'Asia/Kolkata',
+            new Date(),
+            options.initialLocation?.timezone ?? 5.5
+          ))
   );
 
   // Auto-sync reactive engine with dual-trigger sunrise & tithi conclusion, visibility listeners, drift mitigation
@@ -479,14 +492,10 @@ export function usePanchang(options: UsePanchangOptions = {}): PanchangState {
       anomalySuffix = ' (Kshaya — Skipped at Sunrise)';
     }
 
-    const obsDate = new Date(
-      targetInstant.getFullYear(),
-      targetInstant.getMonth(),
-      targetInstant.getDate() + dayOffset,
-      12, 0, 0
-    );
-    const obsDateFormatted = `${obsDate.getDate()} ${MONTHS_SHORT[obsDate.getMonth()]} ${obsDate.getFullYear()}`;
-    const obsDayVara = DAY_NAMES[obsDate.getDay()];
+    const baseCivil = getCivilDateInTimezone(targetInstant, ianaTz, tzOffset);
+    const obsCivil = addCivilDays(baseCivil, dayOffset);
+    const obsDateFormatted = `${obsCivil.day} ${MONTHS_SHORT[obsCivil.month - 1]} ${obsCivil.year}`;
+    const obsDayVara = DAY_NAMES[getCivilWeekdayIndex(obsCivil)];
     const newTithiObservedWhen = `${obsDateFormatted} • ${obsDayVara}${anomalySuffix}`;
 
     return {
@@ -637,26 +646,27 @@ export function usePanchang(options: UsePanchangOptions = {}): PanchangState {
   const prevDay = useCallback(() => {
     setIsLiveModeState(false);
     setSelectedDateState((prev) => {
-      const civil = getCivilDateInLocation(prev, tzOffset, ianaTz);
-      return new Date(civil.year, civil.month, civil.day - 1, 12, 0, 0);
+      const civil = getCivilDateInTimezone(prev, ianaTz, tzOffset);
+      return getCanonicalNoonTimestamp(addCivilDays(civil, -1), ianaTz, tzOffset);
     });
   }, [tzOffset, ianaTz]);
 
   const nextDay = useCallback(() => {
     setIsLiveModeState(false);
     setSelectedDateState((prev) => {
-      const civil = getCivilDateInLocation(prev, tzOffset, ianaTz);
-      return new Date(civil.year, civil.month, civil.day + 1, 12, 0, 0);
+      const civil = getCivilDateInTimezone(prev, ianaTz, tzOffset);
+      return getCanonicalNoonTimestamp(addCivilDays(civil, 1), ianaTz, tzOffset);
     });
   }, [tzOffset, ianaTz]);
 
   const setDateFromInput = useCallback((dateStr: string) => {
     if (!dateStr) return;
     const [y, m, d] = dateStr.split('-').map(Number);
-    const newDate = new Date(y, m - 1, d, 12, 0, 0);
+    if (!y || !m || !d) return;
+    const newDate = getCanonicalNoonTimestamp({ year: y, month: m, day: d }, ianaTz, tzOffset);
     setIsLiveModeState(false);
     setSelectedDateState(newDate);
-  }, []);
+  }, [ianaTz, tzOffset]);
 
   const resetToLive = useCallback(() => {
     setIsLiveModeState(true);
