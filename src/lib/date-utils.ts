@@ -5,6 +5,8 @@
  * and unintended month-end rollovers (e.g. Feb 30 -> Mar 2).
  */
 
+import { getBoundedCache, setBoundedCache } from './cache-utils';
+
 export interface CivilDate {
   year: number;
   month: number; // 1-indexed Gregorian month (1..12)
@@ -21,11 +23,10 @@ function getCachedFormatter(
   options: Intl.DateTimeFormatOptions
 ): Intl.DateTimeFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
-  let fmt = intlFormatterCache.get(key);
+  let fmt = getBoundedCache(intlFormatterCache, key);
   if (!fmt) {
-    if (intlFormatterCache.size >= 256) intlFormatterCache.clear();
     fmt = new Intl.DateTimeFormat(locale, options);
-    intlFormatterCache.set(key, fmt);
+    setBoundedCache(intlFormatterCache, key, fmt, 256);
   }
   return fmt;
 }

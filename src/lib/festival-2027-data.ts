@@ -1155,6 +1155,8 @@ export const FESTIVAL_2027_DEFINITIONS: Festival2027Definition[] = [
   },
 ];
 
+import { getBoundedCache, setBoundedCache } from './cache-utils';
+
 const festival2027Cache = new Map<string, Festival2027Occurrence[]>();
 
 function getSiderealSunDeg(ms: number): number {
@@ -1202,7 +1204,7 @@ export function computeAll2027Festivals(
   const cacheKey = `${location.latitude.toFixed(3)},${location.longitude.toFixed(3)},${
     location.ianaTimezone || 'Asia/Kolkata'
   }`;
-  const cached = festival2027Cache.get(cacheKey);
+  const cached = getBoundedCache(festival2027Cache, cacheKey);
   if (cached) return cached;
 
   const tzName = location.ianaTimezone || 'Asia/Kolkata';
@@ -1494,8 +1496,7 @@ export function computeAll2027Festivals(
   const result = Array.from(resolvedMap.values()).sort((a, b) =>
     a.isoDate.localeCompare(b.isoDate)
   );
-  festival2027Cache.set(cacheKey, result);
-  return result;
+  return setBoundedCache(festival2027Cache, cacheKey, result, 48);
 }
 
 export function getFestival2027BySlug(

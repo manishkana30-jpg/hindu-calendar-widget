@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import { Outfit, Space_Grotesk, Plus_Jakarta_Sans } from 'next/font/google';
+import { Outfit, Space_Grotesk, Plus_Jakarta_Sans, Noto_Serif_Devanagari } from 'next/font/google';
 import './globals.css';
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { PwaRegister } from './components/PwaRegister';
@@ -27,6 +27,13 @@ const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'], 
   variable: '--font-sans',
   display: 'swap' 
+});
+
+const notoDevanagari = Noto_Serif_Devanagari({
+  subsets: ['devanagari', 'latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-devanagari',
+  display: 'swap',
 });
 
 export const viewport: Viewport = {
@@ -163,12 +170,6 @@ export default function RootLayout({
       <head>
         <meta name="copyright" content="Daily Tithi. All Rights Reserved." />
         <meta name="author" content="Daily Tithi Research & Astrometry" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;500;600;700;800&display=swap"
-        />
         <Script id="microsoft-clarity" strategy="afterInteractive">
           {`
             (function(c,l,a,r,i,t,y){
@@ -186,7 +187,7 @@ export default function RootLayout({
           strategy="afterInteractive"
         />
       </head>
-      <body className={`${outfit.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} font-sans bg-neutral-950 text-neutral-100 antialiased min-h-dvh w-full max-w-full overflow-x-clip touch-pan-y selection:bg-orange-500/30 selection:text-orange-200 pb-[env(safe-area-inset-bottom)]`}>
+      <body className={`${outfit.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} ${notoDevanagari.variable} font-sans bg-neutral-950 text-neutral-100 antialiased min-h-dvh w-full max-w-full overflow-x-clip touch-pan-y selection:bg-orange-500/30 selection:text-orange-200 pb-[env(safe-area-inset-bottom)]`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

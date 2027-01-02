@@ -16,6 +16,7 @@
 import { Redis } from '@upstash/redis';
 import crypto from 'crypto';
 import { getSupabaseAdmin } from '../supabase/client';
+import { getBoundedCache, setBoundedCache } from '../cache-utils';
 
 export interface PushSubscriptionKeys {
   p256dh: string;
@@ -185,7 +186,7 @@ export async function getSubscription(endpoint: string): Promise<PushSubscriptio
 
       if (!error && data) {
         const record = rowToRecord(data as SupabasePushSubscriptionRow);
-        getMemoryStore().set(hash, record);
+        setBoundedCache(getMemoryStore(), hash, record, 500);
         return record;
       }
     } catch (err: unknown) {
@@ -199,7 +200,7 @@ export async function getSubscription(endpoint: string): Promise<PushSubscriptio
     try {
       const record = await kv.get<PushSubscriptionRecord>(key);
       if (record) {
-        getMemoryStore().set(hash, record);
+        setBoundedCache(getMemoryStore(), hash, record, 500);
         return record;
       }
     } catch (err: unknown) {
@@ -208,7 +209,7 @@ export async function getSubscription(endpoint: string): Promise<PushSubscriptio
   }
 
   // 3. Check In-Memory Store
-  return getMemoryStore().get(hash) || null;
+  return getBoundedCache(getMemoryStore(), hash) || null;
 }
 
 /**
@@ -283,7 +284,7 @@ export async function upsertSubscription(
   };
 
   // 1. In-memory store update
-  getMemoryStore().set(endpointHash, record);
+  setBoundedCache(getMemoryStore(), endpointHash, record, 500);
 
   // 2. Persistent update in Supabase PostgreSQL
   const supabase = getSupabaseAdmin();

@@ -218,6 +218,8 @@ export function calculateActive30Muhurat(
 // ─────────────────────────────────────────────────────────────────────────────
 // 2. ASTRONOMICAL DYNAMIC PANCHAK GENERATOR (CALCULATES FOR ANY YEAR)
 // ─────────────────────────────────────────────────────────────────────────────
+import { getBoundedCache, setBoundedCache } from './cache-utils';
+
 function getMoonSiderealDeg(date: Date): number {
   const jd = getJulianDay(date);
   return getSiderealMoonLongitude(jd);
@@ -228,7 +230,7 @@ const panchakYearCache = new Map<string, PanchakEntry[]>();
 export function generatePanchaksForYear(year: number, ianaTimezone?: string): PanchakEntry[] {
   const tzName = ianaTimezone || 'Asia/Kolkata';
   const cacheKey = `${year}-${tzName}`;
-  const cached = panchakYearCache.get(cacheKey);
+  const cached = getBoundedCache(panchakYearCache, cacheKey);
   if (cached) return cached;
 
   const panchaks: PanchakEntry[] = [];
@@ -244,8 +246,10 @@ export function generatePanchaksForYear(year: number, ianaTimezone?: string): Pa
 
   let inPanchak = false;
   let currentStartTs = 0;
+  let iterCount = 0;
+  const MAX_PANCHAK_ITERS = 6000;
 
-  while (t <= endMs) {
+  while (t <= endMs && iterCount++ < MAX_PANCHAK_ITERS) {
     const curDate = new Date(t);
     const deg = getMoonSiderealDeg(curDate);
 
@@ -353,8 +357,7 @@ export function generatePanchaksForYear(year: number, ianaTimezone?: string): Pa
     t += stepMs;
   }
 
-  panchakYearCache.set(cacheKey, panchaks);
-  return panchaks;
+  return setBoundedCache(panchakYearCache, cacheKey, panchaks, 32);
 }
 
 export function getActivePanchakStatus(currentDate: Date = new Date(), ianaTimezone?: string) {

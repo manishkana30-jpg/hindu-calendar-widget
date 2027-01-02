@@ -39,8 +39,8 @@ export function middleware(req: NextRequest, event: NextFetchEvent) {
     return new NextResponse('Access Denied: Automated Scanner Blocked', { status: 403 });
   }
 
-  // 3. Bot & Spider Exclusion Filter (Allows standard crawlers to view content without logging to DB)
-  if (BOT_USER_AGENT_REGEX.test(userAgent)) {
+  // 3. Bot, Spider & External Embed Exclusion Filter (Prevents unnecessary DB writes under embed/crawler spikes)
+  if (BOT_USER_AGENT_REGEX.test(userAgent) || pathname === '/embed') {
     return NextResponse.next();
   }
 
@@ -83,6 +83,7 @@ export function middleware(req: NextRequest, event: NextFetchEvent) {
   event.waitUntil(
     fetch(logUrl.toString(), {
       method: 'POST',
+      signal: AbortSignal.timeout(3000),
       headers: {
         'Content-Type': 'application/json',
         'x-internal-log-secret': internalSecret,

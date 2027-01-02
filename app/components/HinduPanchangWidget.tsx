@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { 
   Sparkles, MapPin, ChevronDown, X,
   Clock, Sun, Compass, Calendar, Moon,
@@ -28,17 +29,56 @@ import { usePanchang } from '../../src/hooks/usePanchang';
 import { CITIES, getCityCode } from '../../src/lib/cities';
 import type { CityConfig } from '../../src/lib/constants/cities';
 import { getActivePanchakStatus } from '../../src/lib/dharmashastra-rules';
-import { TithiMonthModal, CalendarFilterTab } from './modals/TithiMonthModal';
-import { GregorianCalendarModal } from './modals/GregorianCalendarModal';
-import { MonthlyMuhuratModal } from './modals/MonthlyMuhuratModal';
-import { FiveLimbsModal, LimbTabType } from './modals/FiveLimbsModal';
-import { PanchakModal } from './modals/PanchakModal';
+import type { CalendarFilterTab } from './modals/TithiMonthModal';
+import type { LimbTabType } from './modals/FiveLimbsModal';
 import { getUpcomingFestivalsList } from '../../src/lib/festivals';
-import { NotificationSettingsModal } from './modals/NotificationSettingsModal';
 import { WhatsAppIcon } from './WhatsAppShareButton';
-import { SharePanchangCardButton } from './SharePanchangCardButton';
+import { LiveClockLeaf } from './LiveClockLeaf';
 import { requestOfflineGpsLocation } from '../../src/lib/offline-gps';
-import { EmbedWidgetModal } from '../../src/components/EmbedWidgetModal';
+
+const TithiMonthModal = dynamic(
+  () => import('./modals/TithiMonthModal').then((m) => m.TithiMonthModal),
+  { ssr: false }
+);
+const GregorianCalendarModal = dynamic(
+  () => import('./modals/GregorianCalendarModal').then((m) => m.GregorianCalendarModal),
+  { ssr: false }
+);
+const MonthlyMuhuratModal = dynamic(
+  () => import('./modals/MonthlyMuhuratModal').then((m) => m.MonthlyMuhuratModal),
+  { ssr: false }
+);
+const FiveLimbsModal = dynamic(
+  () => import('./modals/FiveLimbsModal').then((m) => m.FiveLimbsModal),
+  { ssr: false }
+);
+const PanchakModal = dynamic(
+  () => import('./modals/PanchakModal').then((m) => m.PanchakModal),
+  { ssr: false }
+);
+const NotificationSettingsModal = dynamic(
+  () => import('./modals/NotificationSettingsModal').then((m) => m.NotificationSettingsModal),
+  { ssr: false }
+);
+const EmbedWidgetModal = dynamic(
+  () => import('../../src/components/EmbedWidgetModal').then((m) => m.EmbedWidgetModal),
+  { ssr: false }
+);
+const SharePanchangCardButton = dynamic(
+  () => import('./SharePanchangCardButton').then((m) => m.SharePanchangCardButton),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-xl inline-flex items-center justify-center gap-1.5 bg-slate-900/90 border border-emerald-500/40 text-xs font-bold shrink-0"
+        aria-hidden="true"
+      >
+        <span className="w-[15px] h-[15px] shrink-0" />
+        <span className="hidden sm:inline opacity-0">Share Card</span>
+      </div>
+    ),
+  }
+);
 import { sharePanchang, buildShareDataFromPanchang, formatPanchangShareText } from '../../src/lib/utils/sharePanchang';
 import {
   getSavedLocationState,
@@ -1035,13 +1075,16 @@ export function HinduPanchangWidget({
               <div className="p-2 sm:p-2.5 rounded-xl bg-[#030712]/80 border border-blue-500/25 flex items-center justify-between gap-2 min-w-0 mb-2 shadow-inner">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  <span 
+                  <span
                     className="text-xl sm:text-2xl font-extrabold font-grotesk font-mono tracking-tight bg-gradient-to-r from-amber-200 via-white to-cyan-200 bg-clip-text text-transparent tabular-nums select-all drop-shadow-[0_0_15px_rgba(245,158,11,0.25)]"
-                    aria-label={`Current time: ${displayTime}`}
+                    aria-label={isLiveMode ? 'Live local time' : `Selected time: ${displayTime}`}
                   >
-                    <span aria-hidden="true" suppressHydrationWarning>
-                      {displayTime}
-                    </span>
+                    <LiveClockLeaf
+                      timezone={observer.timezone}
+                      localeCode={localeCode}
+                      initialDisplayTime={displayTime}
+                      isLiveMode={isLiveMode}
+                    />
                   </span>
                 </div>
                 <span className="text-[10px] text-slate-400 font-sans font-medium shrink-0">
@@ -1962,82 +2005,91 @@ export function HinduPanchangWidget({
 
       </div>
 
-      {/* ── Interactive Modals ── */}
-      {/* Embed on Your Site: modal container */}
-      <EmbedWidgetModal
-        isOpen={isEmbedModalOpen}
-        onClose={() => setIsEmbedModalOpen(false)}
-        defaultCity={selectedLocation.name}
-      />
+      {/* ── Interactive Modals (Lazy-mounted on open to eliminate initial bundle weight) ── */}
+      {isEmbedModalOpen && (
+        <EmbedWidgetModal
+          isOpen={isEmbedModalOpen}
+          onClose={() => setIsEmbedModalOpen(false)}
+          defaultCity={selectedLocation.name}
+        />
+      )}
 
-      {/* ── Interactive Gregorian Calendar with Holidays Modal ── */}
-      <GregorianCalendarModal
-        isOpen={isGregorianCalendarModalOpen}
-        onClose={() => setIsGregorianCalendarModalOpen(false)}
-        selectedDate={targetInstant}
-        onSelectDate={(d) => {
-          setSelectedDate(d);
-        }}
-        location={selectedLocation}
-      />
+      {isGregorianCalendarModalOpen && (
+        <GregorianCalendarModal
+          isOpen={isGregorianCalendarModalOpen}
+          onClose={() => setIsGregorianCalendarModalOpen(false)}
+          selectedDate={targetInstant}
+          onSelectDate={(d) => {
+            setSelectedDate(d);
+          }}
+          location={selectedLocation}
+        />
+      )}
 
-      {/* ── Unified Master List Calendar & Almanac Modal ── */}
-      <TithiMonthModal
-        isOpen={isCalendarModalOpen}
-        onClose={() => setIsCalendarModalOpen(false)}
-        location={selectedLocation}
-        initialTab={calendarInitialTab}
-        onSelectDate={(d) => {
-          setSelectedDate(d);
-          setIsCalendarModalOpen(false);
-        }}
-      />
+      {isCalendarModalOpen && (
+        <TithiMonthModal
+          isOpen={isCalendarModalOpen}
+          onClose={() => setIsCalendarModalOpen(false)}
+          location={selectedLocation}
+          initialTab={calendarInitialTab}
+          onSelectDate={(d) => {
+            setSelectedDate(d);
+            setIsCalendarModalOpen(false);
+          }}
+        />
+      )}
 
-      <FiveLimbsModal
-        isOpen={isFiveLimbsModalOpen}
-        onClose={() => setIsFiveLimbsModalOpen(false)}
-        panchang={panchang}
-        initialLimb={activeLimbForModal}
-      />
+      {isFiveLimbsModalOpen && (
+        <FiveLimbsModal
+          isOpen={isFiveLimbsModalOpen}
+          onClose={() => setIsFiveLimbsModalOpen(false)}
+          panchang={panchang}
+          initialLimb={activeLimbForModal}
+        />
+      )}
 
-      <PanchakModal
-        isOpen={isPanchakModalOpen}
-        onClose={() => setIsPanchakModalOpen(false)}
-        location={selectedLocation}
-      />
+      {isPanchakModalOpen && (
+        <PanchakModal
+          isOpen={isPanchakModalOpen}
+          onClose={() => setIsPanchakModalOpen(false)}
+          location={selectedLocation}
+        />
+      )}
 
-      {/* ── Monthly Day-Wise Shubh Karya Muhurat Modal ── */}
-      <MonthlyMuhuratModal
-        isOpen={isMonthlyMuhuratOpen}
-        onClose={() => setIsMonthlyMuhuratOpen(false)}
-        location={selectedLocation}
-        selectedDate={targetInstant}
-        onSelectDate={(d) => {
-          setSelectedDate(d);
-        }}
-        initialCategory={selectedMuhuratCategory}
-      />
+      {isMonthlyMuhuratOpen && (
+        <MonthlyMuhuratModal
+          isOpen={isMonthlyMuhuratOpen}
+          onClose={() => setIsMonthlyMuhuratOpen(false)}
+          location={selectedLocation}
+          selectedDate={targetInstant}
+          onSelectDate={(d) => {
+            setSelectedDate(d);
+          }}
+          initialCategory={selectedMuhuratCategory}
+        />
+      )}
 
-      {/* ── Background Notification System: Settings Modal ── */}
-      <NotificationSettingsModal
-        isOpen={isNotificationModalOpen}
-        onClose={() => setIsNotificationModalOpen(false)}
-        currentLocation={selectedLocation}
-        onLocationChange={(newLoc) => {
-          setSelectedLocation(newLoc);
-          setLocationSource('gps');
-        }}
-        currentTithiName={panchang.instantaneousTithi?.name || panchang.tithi.name}
-        panchakStatus={{
-          isActive: panchakStatus.isActive,
-          isInauspicious: panchakStatus.isActive && panchakStatus.panchak?.auspiciousness !== 'Auspicious',
-          type: panchakStatus.panchak?.type,
-          statusText: panchakStatus.isActive
-            ? `${panchakStatus.panchak?.type || 'Panchak'}`
-            : undefined
-        }}
-        festivalOrVratName={panchang.festivals && panchang.festivals.length > 0 ? panchang.festivals[0] : null}
-      />
+      {isNotificationModalOpen && (
+        <NotificationSettingsModal
+          isOpen={isNotificationModalOpen}
+          onClose={() => setIsNotificationModalOpen(false)}
+          currentLocation={selectedLocation}
+          onLocationChange={(newLoc) => {
+            setSelectedLocation(newLoc);
+            setLocationSource('gps');
+          }}
+          currentTithiName={panchang.instantaneousTithi?.name || panchang.tithi.name}
+          panchakStatus={{
+            isActive: panchakStatus.isActive,
+            isInauspicious: panchakStatus.isActive && panchakStatus.panchak?.auspiciousness !== 'Auspicious',
+            type: panchakStatus.panchak?.type,
+            statusText: panchakStatus.isActive
+              ? `${panchakStatus.panchak?.type || 'Panchak'}`
+              : undefined
+          }}
+          festivalOrVratName={panchang.festivals && panchang.festivals.length > 0 ? panchang.festivals[0] : null}
+        />
+      )}
 
     </>
   );

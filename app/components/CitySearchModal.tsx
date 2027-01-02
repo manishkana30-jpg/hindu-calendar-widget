@@ -276,6 +276,7 @@ export function CitySearchModal() {
                       <Link
                         key={c.slug}
                         href={getCityLink(c.slug)}
+                        prefetch={false}
                         onClick={() => setIsOpen(false)}
                         className="px-2.5 py-1 rounded-xl bg-[#11192e] hover:bg-orange-500/20 hover:border-orange-500/50 border border-[#233152] text-xs text-neutral-300 hover:text-orange-200 transition-colors flex items-center gap-1"
                       >
@@ -305,6 +306,7 @@ export function CitySearchModal() {
                     <Link
                       key={city.slug}
                       href={getCityLink(city.slug)}
+                      prefetch={false}
                       onClick={() => setIsOpen(false)}
                       className="group flex items-center justify-between p-2.5 sm:p-3 rounded-2xl hover:bg-[#11192e] border border-transparent hover:border-[#233152] transition-all"
                     >

@@ -383,6 +383,7 @@ export default async function VratHubPage({ params }: PageProps) {
               <Link
                 key={v.slug}
                 href={`/vrat/${v.slug}`}
+                prefetch={false}
                 className="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#0e1629] hover:bg-[#16213d] border border-[#233152] hover:border-orange-500/40 text-xs text-neutral-300 hover:text-amber-300 transition-colors flex items-center gap-1.5"
               >
                 <span>{v.icon}</span>

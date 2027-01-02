@@ -312,6 +312,8 @@ interface NewMoonPoint {
   rashiIndex: number;
 }
 
+import { getBoundedCache, setBoundedCache } from './cache-utils';
+
 /**
  * Pre-solves every New Moon (Amavasya) spanning [startJd - 40, endJd + 40] once per lunation.
  */
@@ -323,7 +325,10 @@ function buildNewMoonTable(startJd: number, endJd: number): NewMoonPoint[] {
   const el0 = getElongationAngle(cursorJd);
   cursorJd += signedDegDiff(0, el0) / 12.190749;
 
-  while (cursorJd <= endJd + 40) {
+  let moonIter = 0;
+  const MAX_MOON_ITERS = 60;
+
+  while (cursorJd <= endJd + 40 && moonIter++ < MAX_MOON_ITERS) {
     const exactMs = solveElongationCrossing(0, (cursorJd - 2440587.5) * 86400000).getTime();
     const nmJd = exactMs / 86400000 + 2440587.5;
     const sunSid = normalizeDeg(getSunLongitude(nmJd) - getLahiriAyanamsha(nmJd));
@@ -443,7 +448,8 @@ export function getDailyAstronomyTimeline(
     const aparahnaEndTithi = getTithiIndexAtTimestamp(aparahnaEnd);
 
     // Advance enclosing New Moon pointer
-    while (nmCursor + 1 < newMoons.length && newMoons[nmCursor + 1].jd <= sunriseJd) {
+    let nmIter = 0;
+    while (nmCursor + 1 < newMoons.length && newMoons[nmCursor + 1].jd <= sunriseJd && nmIter++ < newMoons.length) {
       nmCursor++;
     }
     const prevNm = newMoons[nmCursor];
@@ -483,21 +489,15 @@ export function getDailyAstronomyTimeline(
       purnimantaMonthName: HINDU_MONTHS[purnimantaMonthIndex].split(' ')[0],
       isAdhika,
       getMoonTimes: () => {
-        const hit = moonCache.get(civilRef.isoDate);
+        const hit = getBoundedCache(moonCache, civilRef.isoDate);
         if (hit) return hit;
         const computed = getLocalMoonTimesForCivilDate(civilRef, location);
-        moonCache.set(civilRef.isoDate, computed);
-        return computed;
+        return setBoundedCache(moonCache, civilRef.isoDate, computed, 128);
       },
     });
   }
 
-  if (dailyTimelineCache.size >= MAX_TIMELINE_CACHE_ENTRIES) {
-    const oldest = dailyTimelineCache.keys().next().value;
-    if (oldest) dailyTimelineCache.delete(oldest);
-  }
-  dailyTimelineCache.set(cacheKey, records);
-  return records;
+  return setBoundedCache(dailyTimelineCache, cacheKey, records, MAX_TIMELINE_CACHE_ENTRIES);
 }
 
 /**

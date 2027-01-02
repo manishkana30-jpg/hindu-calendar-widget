@@ -449,6 +449,8 @@ export interface MonthHolidayItem {
   icon: string;
 }
 
+import { getBoundedCache, setBoundedCache } from './cache-utils';
+
 const monthlyHolidaysCache = new Map<string, MonthHolidayItem[]>();
 
 /**
@@ -461,7 +463,7 @@ export function getMonthlyHolidays(
 ): MonthHolidayItem[] {
   const tzName = location.ianaTimezone || 'Asia/Kolkata';
   const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}-${tzName}`;
-  const cached = monthlyHolidaysCache.get(cacheKey);
+  const cached = getBoundedCache(monthlyHolidaysCache, cacheKey);
   if (cached) return cached;
 
   const daysInMonth = daysInCivilMonth(year, month);
@@ -513,7 +515,5 @@ export function getMonthlyHolidays(
     }
   }
 
-  if (monthlyHolidaysCache.size > 100) monthlyHolidaysCache.clear();
-  monthlyHolidaysCache.set(cacheKey, list);
-  return list;
+  return setBoundedCache(monthlyHolidaysCache, cacheKey, list, 96);
 }

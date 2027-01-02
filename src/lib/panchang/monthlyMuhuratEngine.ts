@@ -223,6 +223,8 @@ const ACTIVITIES_MAP: Record<Exclude<ShubhKaryaCategory, 'all'>, AuspiciousActiv
   }
 };
 
+import { getBoundedCache, setBoundedCache } from '../cache-utils';
+
 const monthlyMuhuratCache = new Map<string, DayMuhuratItem[]>();
 
 /**
@@ -235,7 +237,7 @@ export function calculateMonthlyMuhurat(
 ): DayMuhuratItem[] {
   const tzName = location.ianaTimezone || 'Asia/Kolkata';
   const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}-${tzName}`;
-  const cached = monthlyMuhuratCache.get(cacheKey);
+  const cached = getBoundedCache(monthlyMuhuratCache, cacheKey);
   const todayCivil = getTodayInTimezone(tzName, location.timezone);
   const todayYear = todayCivil.year;
   const todayMonth = todayCivil.month;
@@ -500,9 +502,7 @@ export function calculateMonthlyMuhurat(
     });
   }
 
-  if (monthlyMuhuratCache.size > 100) monthlyMuhuratCache.clear();
-  monthlyMuhuratCache.set(cacheKey, items);
-  return items;
+  return setBoundedCache(monthlyMuhuratCache, cacheKey, items, 96);
 }
 
 /**

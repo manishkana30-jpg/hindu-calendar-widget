@@ -244,6 +244,7 @@ export default function HinduCalendar2027Page() {
               <Link
                 key={fest.slug}
                 href={`/festival/${fest.slug}`}
+                prefetch={false}
                 className="p-4 rounded-2xl bg-[#090e1a] hover:bg-[#0e1629] border border-[#1a2542] hover:border-amber-500/45 transition-all flex items-start gap-3 group"
               >
                 <span className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl shrink-0">
@@ -297,6 +298,7 @@ export default function HinduCalendar2027Page() {
                     <Link
                       key={item.id}
                       href={item.href}
+                      prefetch={false}
                       className="p-3 rounded-2xl bg-[#070b16] hover:bg-[#0d1528] border border-[#162038] hover:border-amber-500/40 transition-colors flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">

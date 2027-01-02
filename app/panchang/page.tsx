@@ -172,6 +172,7 @@ export default function AllCitiesPanchangDirectoryPage() {
                     <Link
                       key={city.slug}
                       href={`/panchang/${city.slug}`}
+                      prefetch={false}
                       className="p-3 rounded-xl bg-[#0e1629] hover:bg-[#15213d] border border-[#233152] hover:border-amber-500/40 transition-all flex items-start gap-2 min-h-[44px]"
                     >
                       <MapPin size={14} className="text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />

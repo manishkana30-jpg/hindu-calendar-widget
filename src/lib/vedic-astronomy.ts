@@ -21,15 +21,16 @@ export interface LocationCoordinates {
   elevation?: number; // Observer elevation in meters (optional)
 }
 
+import { getBoundedCache, setBoundedCache } from './cache-utils';
+
 const tzFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
 function getTzFormatter(locale: string, keySuffix: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = `${locale}|${keySuffix}`;
-  let fmt = tzFormatterCache.get(key);
+  let fmt = getBoundedCache(tzFormatterCache, key);
   if (!fmt) {
-    if (tzFormatterCache.size >= 128) tzFormatterCache.clear();
     fmt = new Intl.DateTimeFormat(locale, opts);
-    tzFormatterCache.set(key, fmt);
+    setBoundedCache(tzFormatterCache, key, fmt, 128);
   }
   return fmt;
 }
@@ -1402,7 +1403,7 @@ export function calculatePanchang(
   const timeKey = `${civilNow.year}-${civilNow.month}-${civilNow.day}_${civilNow.hours}:${civilNow.minutes}`;
   const targetDayKey = `${civilDate.year}-${civilDate.month}-${civilDate.day}`;
   const cacheKey = `${targetDayKey}_${timeKey}_${location.latitude.toFixed(2)}_${location.longitude.toFixed(2)}_${elev}`;
-  const cached = panchangCalculationCache.get(cacheKey);
+  const cached = getBoundedCache(panchangCalculationCache, cacheKey);
   if (cached) return cached;
 
   // 2. SUNRISE EVALUATION FOR TARGET DATE
@@ -1953,9 +1954,7 @@ export function calculatePanchang(
     festivals: [todayFestival.title, upcomingFestival.title]
   };
 
-  if (panchangCalculationCache.size > 200) panchangCalculationCache.clear();
-  panchangCalculationCache.set(cacheKey, result);
-  return result;
+  return setBoundedCache(panchangCalculationCache, cacheKey, result, 180);
 }
 
 const monthVedicCalendarCache = new Map<string, MonthCalendarDay[]>();
@@ -1966,7 +1965,7 @@ const monthVedicCalendarCache = new Map<string, MonthCalendarDay[]>();
 export function getMonthVedicCalendar(year: number, month: number, location: LocationCoordinates): MonthCalendarDay[] {
   const tzName = location.ianaTimezone || 'Asia/Kolkata';
   const cacheKey = `${year}-${month}-${location.latitude.toFixed(2)}-${location.longitude.toFixed(2)}-${tzName}`;
-  const cached = monthVedicCalendarCache.get(cacheKey);
+  const cached = getBoundedCache(monthVedicCalendarCache, cacheKey);
   const todayCivil = getTodayInTimezone(tzName, location.timezone);
   const isCurrentMonth = todayCivil.year === year && todayCivil.month === month + 1;
   const todayDateNum = todayCivil.day;
@@ -2126,9 +2125,7 @@ export function getMonthVedicCalendar(year: number, month: number, location: Loc
     }
   }
 
-  if (monthVedicCalendarCache.size > 100) monthVedicCalendarCache.clear();
-  monthVedicCalendarCache.set(cacheKey, days);
-  return days;
+  return setBoundedCache(monthVedicCalendarCache, cacheKey, days, 96);
 }
 
 // Re-export ephemeris and anomalous tithi resolver contracts

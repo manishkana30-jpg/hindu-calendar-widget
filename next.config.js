@@ -45,7 +45,7 @@ const nextConfig = {
           }
         ]
       },
-      // Service Worker: strictly avoid zombie caching across browsers and edge proxies
+      // Service Worker & PWA Manifest: strictly avoid zombie caching across browsers and edge proxies
       {
         source: '/sw.js',
         headers: [
@@ -59,9 +59,46 @@ const nextConfig = {
           }
         ]
       },
-      // Programmatic SEO routes (English and Multilingual): Cloudflare & Vercel Edge caching headers
       {
-        source: '/(panchang|vrat|muhurat)/:path*',
+        source: '/manifest.webmanifest',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-cache, no-store, must-revalidate'
+          }
+        ]
+      },
+      // Versioned Next.js static chunks: immutable 1-year edge cache
+      {
+        source: '/_next/static/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable'
+          }
+        ]
+      },
+      // Programmatic SEO & Calendar routes (English and Multilingual): Cloudflare & Vercel Edge caching headers
+      {
+        source: '/(calendar|hindu-calendar-2027|widget)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=3600, stale-while-revalidate=86400'
+          }
+        ]
+      },
+      {
+        source: '/(panchang|vrat|muhurat|festival|tools)/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=3600, stale-while-revalidate=86400'
+          }
+        ]
+      },
+      {
+        source: '/:lang(hi|mr|gu)/(calendar|panchang|vrat|muhurat)/:path*',
         headers: [
           {
             key: 'Cache-Control',

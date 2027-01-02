@@ -192,13 +192,24 @@ export function getSavedLocationState(): UserLocationState {
     const source = (localStorage.getItem(STORAGE_KEY_SOURCE) as LocationSource) || 'fallback';
 
     if (rawLoc) {
-      const parsedLoc = JSON.parse(rawLoc) as LocationCoordinates;
-      return {
-        location: parsedLoc,
-        source,
-        gpsActive: source === 'gps',
-        lastUpdated: Date.now()
-      };
+      const parsedLoc = JSON.parse(rawLoc) as Partial<LocationCoordinates> | null;
+      if (
+        parsedLoc &&
+        typeof parsedLoc.name === 'string' &&
+        typeof parsedLoc.latitude === 'number' &&
+        Number.isFinite(parsedLoc.latitude) &&
+        typeof parsedLoc.longitude === 'number' &&
+        Number.isFinite(parsedLoc.longitude) &&
+        typeof parsedLoc.timezone === 'number' &&
+        Number.isFinite(parsedLoc.timezone)
+      ) {
+        return {
+          location: parsedLoc as LocationCoordinates,
+          source,
+          gpsActive: source === 'gps',
+          lastUpdated: Date.now()
+        };
+      }
     }
   } catch (err) {
     console.warn('Error reading saved location:', err);

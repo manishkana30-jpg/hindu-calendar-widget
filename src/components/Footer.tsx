@@ -140,23 +140,23 @@ export function Footer({ cityName }: FooterProps) {
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-neutral-400">
             <Link href="/calendar" className="hover:text-white transition-colors">Live Calendar</Link>
             <span>•</span>
-            <Link href="/hindu-calendar-2027" className="hover:text-white transition-colors">2027 Calendar</Link>
+            <Link href="/hindu-calendar-2027" prefetch={false} className="hover:text-white transition-colors">2027 Calendar</Link>
             <span>•</span>
-            <Link href="/tools/janma-tithi" className="hover:text-white transition-colors">Janma Tithi</Link>
+            <Link href="/tools/janma-tithi" prefetch={false} className="hover:text-white transition-colors">Janma Tithi</Link>
             <span>•</span>
-            <Link href="/widget" className="hover:text-white transition-colors">Embed Widget</Link>
+            <Link href="/widget" prefetch={false} className="hover:text-white transition-colors">Embed Widget</Link>
             <span>•</span>
-            <Link href="/panchang" className="hover:text-white transition-colors">Cities</Link>
+            <Link href="/panchang" prefetch={false} className="hover:text-white transition-colors">Cities</Link>
             <span>•</span>
-            <Link href="/" className="hover:text-white transition-colors">About Tithi</Link>
+            <Link href="/" prefetch={false} className="hover:text-white transition-colors">About Tithi</Link>
             <span>•</span>
-            <Link href="/about" className="hover:text-white transition-colors">About Us</Link>
+            <Link href="/about" prefetch={false} className="hover:text-white transition-colors">About Us</Link>
             <span>•</span>
-            <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
+            <Link href="/contact" prefetch={false} className="hover:text-white transition-colors">Contact</Link>
             <span>•</span>
-            <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
+            <Link href="/privacy-policy" prefetch={false} className="hover:text-white transition-colors">Privacy Policy</Link>
             <span>•</span>
-            <Link href="/terms" className="hover:text-white transition-colors">Terms &amp; Copyright</Link>
+            <Link href="/terms" prefetch={false} className="hover:text-white transition-colors">Terms &amp; Copyright</Link>
           </div>
         </div>
 

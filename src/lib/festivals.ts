@@ -998,6 +998,8 @@ export const MAJOR_HINDU_FESTIVALS: VedicFestivalDefinition[] = [
 
 
 
+import { getBoundedCache, setBoundedCache } from './cache-utils';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 4. FESTIVAL MATCHING ENGINE (FOR ANY SPECIFIC DATE)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1016,17 +1018,12 @@ export function getFestivalForDate(
   const optKey = options ? (options.sampradaya || 'smarta') : 'def';
   const cacheKey = `${dateKey}|${locKey}|${optKey}`;
 
-  const cached = festivalForDateCache.get(cacheKey);
+  const cached = getBoundedCache(festivalForDateCache, cacheKey);
   if (cached) return cached;
 
   const result = determineFestivalForDate(targetDate, location, options, MAJOR_HINDU_FESTIVALS);
 
-  if (festivalForDateCache.size >= MAX_FESTIVAL_CACHE_SIZE) {
-    const oldestKey = festivalForDateCache.keys().next().value;
-    if (oldestKey) festivalForDateCache.delete(oldestKey);
-  }
-  festivalForDateCache.set(cacheKey, result);
-  return result;
+  return setBoundedCache(festivalForDateCache, cacheKey, result, MAX_FESTIVAL_CACHE_SIZE);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1121,7 +1118,7 @@ export function getUpcomingFestivalsList(
   const optKey = options ? (options.sampradaya || 'smarta') : 'def';
   const cacheKey = `${dateKey}|${locKey}|${count}|${maxDays}|${includeToday ? 1 : 0}|${optKey}`;
 
-  const cached = upcomingFestivalsCache.get(cacheKey);
+  const cached = getBoundedCache(upcomingFestivalsCache, cacheKey);
   if (cached) {
     return cached;
   }
@@ -1184,12 +1181,6 @@ export function getUpcomingFestivalsList(
     }
   }
 
-  if (upcomingFestivalsCache.size >= MAX_UPCOMING_CACHE_SIZE) {
-    const oldestKey = upcomingFestivalsCache.keys().next().value;
-    if (oldestKey) upcomingFestivalsCache.delete(oldestKey);
-  }
-  upcomingFestivalsCache.set(cacheKey, results);
-
-  return results;
+  return setBoundedCache(upcomingFestivalsCache, cacheKey, results, MAX_UPCOMING_CACHE_SIZE);
 }
 

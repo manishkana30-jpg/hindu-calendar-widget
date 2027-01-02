@@ -11,6 +11,7 @@
  */
 
 import crypto from 'crypto';
+import { setBoundedCache } from '../cache-utils';
 
 export interface DeviceConfirmationMetadata {
   subId: string;
@@ -131,8 +132,7 @@ export function createTestBroadcastReport(params: {
   };
 
   const store = getTestStore();
-  store.set(params.testId, report);
-  return report;
+  return setBoundedCache(store, params.testId, report, 50);
 }
 
 /**

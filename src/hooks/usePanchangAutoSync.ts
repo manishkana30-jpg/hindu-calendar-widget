@@ -11,6 +11,7 @@ import {
   DailyTithiResolution,
   resolveDailyTithi
 } from '../lib/tithi-resolver';
+import { safeLocalStorageGet, safeLocalStorageSet } from '../lib/storage-utils';
 
 export interface AutoSyncOptions {
   location: LocationCoordinates;
@@ -64,7 +65,9 @@ export function usePanchangAutoSync({
   const tithiTimerRef = useRef<NodeJS.Timeout | null>(null);
   const heartbeatTimerRef = useRef<NodeJS.Timeout | null>(null);
   const clockTickRef = useRef<NodeJS.Timeout | null>(null);
+  const minuteAlignTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastHeartbeatTimeRef = useRef<number>(Date.now());
+  const lastKnownCivilDayRef = useRef<string>('');
 
   // Stable manual/reactive trigger
   const forceSync = useCallback(() => {
@@ -88,6 +91,10 @@ export function usePanchangAutoSync({
         clearInterval(heartbeatTimerRef.current);
         heartbeatTimerRef.current = null;
       }
+      if (minuteAlignTimerRef.current) {
+        clearTimeout(minuteAlignTimerRef.current);
+        minuteAlignTimerRef.current = null;
+      }
       if (clockTickRef.current) {
         clearInterval(clockTickRef.current);
         clockTickRef.current = null;
@@ -103,11 +110,11 @@ export function usePanchangAutoSync({
     }
   }, [isLiveMode, customDate]);
 
-  // Stable civil day key: changes ONLY when crossing midnight in observer location or when customDate changes
-  // Extracts day primitives so the 1-second clock tick does NOT change this key
+  // Stable civil day key: changes ONLY when crossing midnight/civil boundary in observer location or when customDate changes
   const civilDayKey = useMemo(() => {
     const d = isLiveMode ? currentTime : (customDate || currentTime);
     const civil = getCivilDateInLocation(d, location.timezone, location.ianaTimezone);
+    lastKnownCivilDayRef.current = civil.dateKey;
     return civil.dateKey;
   }, [
     isLiveMode,
@@ -184,19 +191,29 @@ export function usePanchangAutoSync({
   // Guard against SSR hydration mismatch for DOM elements
   const isPreSunrise = isMounted && Boolean(tithiResolution.isPreSunrise);
 
-  // 1-second lightweight live clock update (Pauses in background to preserve mobile battery)
+  // Minute-aligned lightweight live sync (isolates 1s seconds ticker to LiveClockLeaf; pauses in background)
   useEffect(() => {
     if (!isLiveMode) return;
 
-    const startClock = () => {
-      if (clockTickRef.current) return;
-      setCurrentTime(new Date());
-      clockTickRef.current = setInterval(() => {
+    const startMinuteClock = () => {
+      if (clockTickRef.current || minuteAlignTimerRef.current) return;
+      const now = new Date();
+      setCurrentTime(now);
+      const msUntilNextMinute = Math.max(500, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+      minuteAlignTimerRef.current = setTimeout(() => {
+        minuteAlignTimerRef.current = null;
         setCurrentTime(new Date());
-      }, 1000);
+        clockTickRef.current = setInterval(() => {
+          setCurrentTime(new Date());
+        }, 60000);
+      }, msUntilNextMinute);
     };
 
-    const stopClock = () => {
+    const stopMinuteClock = () => {
+      if (minuteAlignTimerRef.current) {
+        clearTimeout(minuteAlignTimerRef.current);
+        minuteAlignTimerRef.current = null;
+      }
       if (clockTickRef.current) {
         clearInterval(clockTickRef.current);
         clockTickRef.current = null;
@@ -205,23 +222,24 @@ export function usePanchangAutoSync({
 
     const handleVisibility = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-        stopClock();
+        stopMinuteClock();
       } else {
-        startClock();
+        stopMinuteClock();
+        startMinuteClock();
       }
     };
 
     if (typeof document !== 'undefined') {
       if (document.visibilityState !== 'hidden') {
-        startClock();
+        startMinuteClock();
       }
       document.addEventListener('visibilitychange', handleVisibility);
     } else {
-      startClock();
+      startMinuteClock();
     }
 
     return () => {
-      stopClock();
+      stopMinuteClock();
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', handleVisibility);
       }
@@ -278,10 +296,17 @@ export function usePanchangAutoSync({
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         const checkNow = Date.now();
+        const nowCivilKey = getCivilDateInLocation(
+          new Date(checkNow),
+          location.timezone,
+          location.ianaTimezone
+        ).dateKey;
+        const dayRolledOver = Boolean(lastKnownCivilDayRef.current && nowCivilKey !== lastKnownCivilDayRef.current);
         const tithiEndMs = tithiResolution.instantaneousTithi.endTime
           ? new Date(tithiResolution.instantaneousTithi.endTime).getTime()
           : 0;
         const isStale =
+          dayRolledOver ||
           checkNow - lastSyncTimestamp > 30000 ||
           (tithiEndMs > 0 && !isNaN(tithiEndMs) && checkNow >= tithiEndMs) ||
           (nextSunriseMs > 0 && !isNaN(nextSunriseMs) && checkNow >= nextSunriseMs);
@@ -372,13 +397,14 @@ export function usePanchangAutoSync({
           loc: `${location.latitude.toFixed(4)},${location.longitude.toFixed(4)}`
         });
 
-        const lastSynced = localStorage.getItem('panchang_push_sub_signature');
+        const lastSynced = safeLocalStorageGet('panchang_push_sub_signature');
 
         // Only call /api/push/subscribe if the key differs from the last synced value
         if (lastSynced !== currentSignature) {
           try {
             const res = await fetch('/api/push/subscribe', {
               method: 'POST',
+              signal: AbortSignal.timeout(8000),
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 subscription: subJson,
@@ -394,7 +420,7 @@ export function usePanchangAutoSync({
             });
 
             if (res.ok && !isCancelled) {
-              localStorage.setItem('panchang_push_sub_signature', currentSignature);
+              safeLocalStorageSet('panchang_push_sub_signature', currentSignature);
             }
           } catch (err: unknown) {
             console.warn('Silent background subscription sync notice:', err);

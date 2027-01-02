@@ -496,6 +496,7 @@ export default async function RegionalCityPanchangPage({ params }: PageProps) {
                   <Link
                     key={c.slug}
                     href={`/${lang}/panchang/${c.slug}`}
+                    prefetch={false}
                     className="px-3 py-2 min-h-[44px] flex items-center rounded-xl bg-[#0a1838]/70 hover:bg-[#122554] border border-sky-500/25 hover:border-sky-400/60 text-xs text-neutral-200 hover:text-sky-200 transition-all"
                   >
                     📍 {cityLocName}

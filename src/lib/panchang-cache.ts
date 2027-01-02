@@ -22,13 +22,15 @@ const CACHE_KEY_METADATA = 'panchang_cache_meta';
 const CACHE_KEY_SCHEDULE_DATA = 'panchang_schedule_data';
 const SETTING_KEY_WIFI_ONLY = 'panchang_setting_wifi_only';
 
+import { safeLocalStorageGet, safeLocalStorageSet } from './storage-utils';
+
 /**
  * Checks whether user has enabled Wi-Fi only mode, and whether current connection is cellular.
  */
 export function isCellularRestricted(): boolean {
   if (typeof window === 'undefined') return false;
 
-  const isWifiOnly = localStorage.getItem(SETTING_KEY_WIFI_ONLY) === 'true';
+  const isWifiOnly = safeLocalStorageGet(SETTING_KEY_WIFI_ONLY) === 'true';
   if (!isWifiOnly) return false;
 
   // Check NetworkInformation API
@@ -72,6 +74,7 @@ export async function fetchWithExponentialBackoff<T>(
     try {
       const response = await fetch(url, {
         ...options,
+        signal: options.signal ?? AbortSignal.timeout(10000),
         headers: {
           Accept: 'application/json',
           ...(options.headers || {})
@@ -135,7 +138,7 @@ export async function saveScheduleDataToCache<T>(data: T): Promise<PanchangCache
   await setStoredItem(CACHE_KEY_METADATA, meta);
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem('panchang_last_updated', String(now));
+    safeLocalStorageSet('panchang_last_updated', String(now));
   }
 
   return meta;
