@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
 import { calculatePanchang, PRESET_LOCATIONS } from '@/src/lib/vedic-astronomy';
 import { getCityBySlug } from '@/src/lib/cities';
+import { getPostSunriseServerTimestamp } from '@/src/lib/seo-city-helpers';
 
 export const runtime = 'edge';
 
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const now = new Date();
+    const now = getPostSunriseServerTimestamp(location.ianaTimezone);
     const panchang = calculatePanchang(now, location);
 
     const tithiName = titleParam || panchang.udayaTithi?.name || panchang.tithi?.name || 'Shukla Saptami';
@@ -44,6 +45,7 @@ export async function GET(req: NextRequest) {
     const quote = quoteParam || 'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि धियो यो नः प्रचोदयात्';
 
     const formattedDate = now.toLocaleDateString('en-US', {
+      timeZone: location.ianaTimezone || 'Asia/Kolkata',
       weekday: 'long',
       month: 'short',
       day: 'numeric',
@@ -183,6 +185,9 @@ export async function GET(req: NextRequest) {
       {
         width: 1200,
         height: 630,
+        headers: {
+          'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+        },
       }
     );
   } catch (e: unknown) {
