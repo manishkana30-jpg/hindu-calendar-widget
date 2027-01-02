@@ -11,7 +11,7 @@ import {
 import { FestivalCityViewer } from '@/app/components/FestivalCityViewer';
 import { Footer } from '@/src/components/Footer';
 import { CANONICAL_DEFAULT_LOCATION, fitMetaDescription } from '@/src/lib/seo-city-helpers';
-import { generateBreadcrumbSchema } from '@/src/lib/seo-schemas';
+import { generateBreadcrumbSchema, generateFestivalEventSchema } from '@/src/lib/seo-schemas';
 
 export const revalidate = 3600;
 export const dynamicParams = false;
@@ -80,29 +80,12 @@ export default async function Festival2027DetailPage({ params }: PageProps) {
     .filter((f) => f.slug !== fest.slug)
     .slice(0, 6);
 
-  const eventSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Event',
-    '@id': `https://dailytithi.com/festival/${fest.slug}#event`,
+  const eventSchema = generateFestivalEventSchema({
+    slug: fest.slug,
     name: fest.name,
     description: fitMetaDescription(fest.metaDescription),
-    startDate: `${fest.isoDate}T06:00:00+05:30`,
-    endDate: `${fest.isoDate}T22:00:00+05:30`,
-    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    eventStatus: 'https://schema.org/EventScheduled',
-    location: {
-      '@type': 'Place',
-      name: 'India & Global Vedic Observers',
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: 'New Delhi',
-        addressCountry: 'IN',
-      },
-    },
-    organizer: {
-      '@id': 'https://dailytithi.com/#organization',
-    },
-  };
+    isoDate: fest.isoDate,
+  });
 
   const faqSchema = {
     '@context': 'https://schema.org',

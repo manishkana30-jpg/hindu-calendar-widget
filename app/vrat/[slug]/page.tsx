@@ -129,7 +129,11 @@ export default async function VratHubPage({ params }: PageProps) {
     { name: vrat.name, url: `https://dailytithi.com/vrat/${vrat.slug}` }
   ]);
   const faqSchema = generateVratFaqSchema(vrat);
-  const eventSchemas = generateVratEventSchema(vrat, upcomingDates);
+  const eventSchemas = generateVratEventSchema(
+    vrat,
+    upcomingDates,
+    `https://dailytithi.com/api/og?title=${encodeURIComponent(vrat.name)}`
+  );
 
   return (
     <div className="min-h-dvh w-full max-w-full bg-[#050811] text-neutral-100 font-sans selection:bg-orange-500/30 selection:text-orange-200 overflow-x-hidden touch-pan-y pb-24">

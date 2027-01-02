@@ -2,6 +2,16 @@ import { PanchangData } from './vedic-astronomy';
 import { VratDefinition, VratDateEntry } from './vrat-data';
 import { MuhuratCategoryDefinition } from './muhurat-data';
 
+export const DEFAULT_EVENT_OG_IMAGE_URL = 'https://dailytithi.com/api/og?city=delhi';
+
+function resolveEventImages(image?: string): [string] {
+  const candidate = image?.trim();
+  if (candidate && candidate.startsWith('https://dailytithi.com/')) {
+    return [candidate];
+  }
+  return [DEFAULT_EVENT_OG_IMAGE_URL];
+}
+
 export function generatePanchangFaqSchema(
   panchang: PanchangData,
   cityName: string = 'New Delhi',
@@ -233,7 +243,53 @@ export function generateBreadcrumbSchema(items: { name: string; url: string }[])
   };
 }
 
-export function generateVratEventSchema(vrat: VratDefinition, dates: VratDateEntry[]) {
+export interface FestivalEventSchemaInput {
+  slug: string;
+  name: string;
+  description: string;
+  isoDate: string;
+  image?: string;
+}
+
+export function generateFestivalEventSchema({
+  slug,
+  name,
+  description,
+  isoDate,
+  image = DEFAULT_EVENT_OG_IMAGE_URL,
+}: FestivalEventSchemaInput) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    '@id': `https://dailytithi.com/festival/${slug}#event`,
+    name,
+    description,
+    startDate: `${isoDate}T06:00:00+05:30`,
+    endDate: `${isoDate}T22:00:00+05:30`,
+    image: resolveEventImages(image),
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    location: {
+      '@type': 'Place',
+      name: 'India & Global Vedic Observers',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'New Delhi',
+        addressCountry: 'IN',
+      },
+    },
+    organizer: {
+      '@id': 'https://dailytithi.com/#organization',
+    },
+  };
+}
+
+export function generateVratEventSchema(
+  vrat: VratDefinition,
+  dates: VratDateEntry[],
+  image: string = DEFAULT_EVENT_OG_IMAGE_URL
+) {
+  const eventImages = resolveEventImages(image);
   return dates.slice(0, 10).map((d) => ({
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -241,6 +297,7 @@ export function generateVratEventSchema(vrat: VratDefinition, dates: VratDateEnt
     description: `${vrat.description} Observed on ${d.tithiName} with fast breaking (Parana): ${d.paranaTime}.`,
     startDate: d.isoDate,
     endDate: d.isoDate,
+    image: eventImages,
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
     location: {
