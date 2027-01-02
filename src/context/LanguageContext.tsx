@@ -64,6 +64,16 @@ export function LanguageProvider({
 }) {
   const [language, setLanguageState] = useState<SupportedLanguage>(defaultLanguage || 'en');
 
+  // Synchronize defaultLanguage prop changes across soft route transitions
+  useEffect(() => {
+    if (defaultLanguage) {
+      setLanguageState(defaultLanguage);
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = defaultLanguage;
+      }
+    }
+  }, [defaultLanguage]);
+
   // Synchronize on mount and update document html lang
   useEffect(() => {
     const initialLang = defaultLanguage || getSavedLanguage();

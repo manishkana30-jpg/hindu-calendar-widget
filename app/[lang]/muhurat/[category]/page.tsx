@@ -10,6 +10,7 @@ import {
 } from '@/src/lib/muhurat-data';
 import { Footer } from '@/src/components/Footer';
 import { ScheduleTableRow, ScheduleRowBadge } from '@/app/components/ScheduleRowLiveHighlighter';
+import { LanguageDropdown } from '@/app/components/LanguageDropdown';
 import { generateBreadcrumbSchema } from '@/src/lib/seo-schemas';
 import { fitMetaDescription } from '@/src/lib/seo-city-helpers';
 import { LanguageProvider } from '@/src/context/LanguageContext';
@@ -209,24 +210,7 @@ export default async function LocalizedMuhuratPage({ params }: PageProps) {
             </Link>
 
             <div className="flex items-center gap-2 shrink-0">
-              <div className="hidden sm:flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0e1629] border border-[#233152] text-xs font-semibold">
-                <Link href={`/muhurat/${category}`} className="px-2 py-1 rounded-lg text-neutral-300 hover:text-white">
-                  EN
-                </Link>
-                {REGIONAL_LANGS.map((code) => (
-                  <Link
-                    key={code}
-                    href={`/${code}/muhurat/${category}`}
-                    className={`px-2 py-1 rounded-lg ${
-                      code === lang
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : 'text-neutral-300 hover:text-white'
-                    }`}
-                  >
-                    {LANG_DISPLAY_META[code].nativeName}
-                  </Link>
-                ))}
-              </div>
+              <LanguageDropdown />
 
               <Link
                 href={`/${lang}/calendar`}

@@ -53,15 +53,25 @@ export function CitySearchModal() {
     };
   }, [isOpen]);
 
-  // Close on Escape key
+  // Close on Escape key or when another overlay (e.g. LanguageDropdown) opens
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
         setIsOpen(false);
       }
     };
+    const handleOtherOverlay = (e: Event) => {
+      const custom = e as CustomEvent<{ source?: string }>;
+      if (custom.detail?.source && custom.detail.source !== 'city-search') {
+        setIsOpen(false);
+      }
+    };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('dt-overlay-open', handleOtherOverlay);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('dt-overlay-open', handleOtherOverlay);
+    };
   }, [isOpen]);
 
   // Build target city link based on active language prefix
@@ -114,7 +124,12 @@ export function CitySearchModal() {
       {/* ── Navbar Trigger Button ── */}
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => {
+          window.dispatchEvent(
+            new CustomEvent('dt-overlay-open', { detail: { source: 'city-search' } })
+          );
+          setIsOpen(true);
+        }}
         aria-label="Open City Search"
         className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500/15 via-amber-500/15 to-orange-500/15 hover:from-orange-500/25 hover:to-amber-500/25 border border-orange-500/40 hover:border-amber-400 text-xs font-bold text-amber-200 hover:text-white transition-all shadow-[0_0_15px_rgba(245,158,11,0.15)] hover:shadow-[0_0_20px_rgba(245,158,11,0.3)] group active:scale-95"
       >

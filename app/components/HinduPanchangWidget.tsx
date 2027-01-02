@@ -330,11 +330,14 @@ export function HinduPanchangWidget({
   const gpsErrorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { language, setLanguage, isHindi, t, translateTerm, localeCode } = useLanguage();
 
+  const lastAppliedInitialLangRef = useRef<SupportedLanguage | undefined>(initialLanguage);
+
   useEffect(() => {
-    if (initialLanguage && language !== initialLanguage) {
+    if (initialLanguage && lastAppliedInitialLangRef.current !== initialLanguage) {
+      lastAppliedInitialLangRef.current = initialLanguage;
       setLanguage(initialLanguage);
     }
-  }, [initialLanguage, language, setLanguage]);
+  }, [initialLanguage, setLanguage]);
 
   // Single Source of Truth (SSOT) Cascading Panchang Hook
   const {
@@ -802,6 +805,16 @@ export function HinduPanchangWidget({
               <select
                 aria-label={t('selectCity')}
                 value={selectedLocation.name}
+                onMouseDown={() => {
+                  window.dispatchEvent(
+                    new CustomEvent('dt-overlay-open', { detail: { source: 'city-select' } })
+                  );
+                }}
+                onFocus={() => {
+                  window.dispatchEvent(
+                    new CustomEvent('dt-overlay-open', { detail: { source: 'city-select' } })
+                  );
+                }}
                 onChange={(e) => {
                   const loc = ALL_LOCATIONS.find(l => l.name === e.target.value);
                   if (loc) {

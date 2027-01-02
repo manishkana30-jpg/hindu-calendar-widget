@@ -7,6 +7,7 @@ import { HinduPanchangWidget } from '@/app/components/HinduPanchangWidget';
 import { WidgetErrorBoundary } from '@/app/components/WidgetErrorBoundary';
 import { InstallAppButton } from '@/app/components/InstallAppButton';
 import { CitySearchModal } from '@/app/components/CitySearchModal';
+import { LanguageDropdown } from '@/app/components/LanguageDropdown';
 import { Footer } from '@/src/components/Footer';
 import { BackgroundAlertsSetup } from '@/src/components/BackgroundAlertsSetup';
 import { LanguageProvider } from '@/src/context/LanguageContext';
@@ -162,30 +163,7 @@ export default async function LocalizedCalendarPage({ params }: PageProps) {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* Direct Language Switcher */}
-              <div className="hidden sm:flex items-center gap-1 px-1.5 py-1 rounded-xl bg-[#0e1629] border border-[#233152] text-[11px] font-semibold">
-                <Link
-                  href="/calendar"
-                  className="px-2 py-1 rounded-lg text-neutral-300 hover:text-white hover:bg-[#16213d] transition-colors"
-                >
-                  EN
-                </Link>
-                {REGIONAL_LANGS.map((code) => (
-                  <Link
-                    key={code}
-                    href={`/${code}/calendar`}
-                    aria-current={code === lang ? 'page' : undefined}
-                    className={`px-2 py-1 rounded-lg transition-colors ${
-                      code === lang
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                        : 'text-neutral-300 hover:text-white hover:bg-[#16213d]'
-                    }`}
-                  >
-                    {LANG_DISPLAY_META[code].nativeName}
-                  </Link>
-                ))}
-              </div>
-
+              <LanguageDropdown />
               <CitySearchModal />
               <InstallAppButton />
 
