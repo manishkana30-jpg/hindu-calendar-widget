@@ -67,6 +67,21 @@ export function Footer({ cityName }: FooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/hindu-calendar-2027" className="hover:text-amber-400 transition-colors">
+                  Hindu Calendar 2027 &amp; Festivals
+                </Link>
+              </li>
+              <li>
+                <Link href="/tools/janma-tithi" className="hover:text-amber-400 transition-colors">
+                  Janma Tithi (Hindu Birthday) Calculator
+                </Link>
+              </li>
+              <li>
+                <Link href="/widget" className="hover:text-amber-400 transition-colors">
+                  Free Embed Panchang Widget
+                </Link>
+              </li>
+              <li>
                 <Link href="/panchang" className="hover:text-amber-400 transition-colors">
                   All Cities Panchang Directory
                 </Link>
@@ -124,6 +139,12 @@ export function Footer({ cityName }: FooterProps) {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-neutral-400">
             <Link href="/calendar" className="hover:text-white transition-colors">Live Calendar</Link>
+            <span>•</span>
+            <Link href="/hindu-calendar-2027" className="hover:text-white transition-colors">2027 Calendar</Link>
+            <span>•</span>
+            <Link href="/tools/janma-tithi" className="hover:text-white transition-colors">Janma Tithi</Link>
+            <span>•</span>
+            <Link href="/widget" className="hover:text-white transition-colors">Embed Widget</Link>
             <span>•</span>
             <Link href="/panchang" className="hover:text-white transition-colors">Cities</Link>
             <span>•</span>

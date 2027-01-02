@@ -36,6 +36,8 @@ import { PanchakModal } from './modals/PanchakModal';
 import { getUpcomingFestivalsList } from '../../src/lib/festivals';
 import { NotificationSettingsModal } from './modals/NotificationSettingsModal';
 import { WhatsAppIcon } from './WhatsAppShareButton';
+import { SharePanchangCardButton } from './SharePanchangCardButton';
+import { requestOfflineGpsLocation } from '../../src/lib/offline-gps';
 import { EmbedWidgetModal } from '../../src/components/EmbedWidgetModal';
 import { sharePanchang, buildShareDataFromPanchang, formatPanchangShareText } from '../../src/lib/utils/sharePanchang';
 import {
@@ -258,11 +260,19 @@ function getLocalizedMasaString(
   const cleanAmanta = cleanMasaMonthName(amantaMonth, lang) || 'Masa';
   const cleanPurnimanta = cleanMasaMonthName(purnimantaMonth, lang) || 'Masa';
 
-  if (isNorthIndia) {
+  // Regional language convention overrides city default when user views /hi, /mr, or /gu:
+  // Hindi strictly uses Purnimanta; Marathi and Gujarati strictly use Amanta.
+  const usePurnimanta =
+    lang === 'hi'
+      ? true
+      : lang === 'mr' || lang === 'gu'
+      ? false
+      : isNorthIndia;
+
+  if (usePurnimanta) {
     return `${cleanPurnimanta} · ${purnimantaLabel} · VS ${vikramSamvat}`;
-  } else {
-    return `${cleanAmanta} · ${amantaLabel} · Shaka ${shakaSamvat}`;
   }
+  return `${cleanAmanta} · ${amantaLabel} · Shaka ${shakaSamvat}`;
 }
 
 // Normalized Tithi string output (strict "[Paksha]- [Tithi]", e.g. "Krishna- Saptami" or "Shukla- Pratipada")
@@ -316,6 +326,8 @@ export function HinduPanchangWidget({
   const [locationSource, setLocationSource] = useState<'gps' | 'dropdown' | 'fallback'>('fallback');
   const [lastUpdatedTime, setLastUpdatedTime] = useState<string>('Just now');
   const [isGpsDetecting, setIsGpsDetecting] = useState<boolean>(false);
+  const [gpsErrorNotice, setGpsErrorNotice] = useState<string | null>(null);
+  const gpsErrorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { language, setLanguage, isHindi, t, translateTerm, localeCode } = useLanguage();
 
   useEffect(() => {
@@ -440,7 +452,7 @@ export function HinduPanchangWidget({
               pos.coords.longitude
             );
             if (moved) {
-              requestGpsLocation().then((res) => {
+              requestOfflineGpsLocation().then((res) => {
                 if (res.success && res.location) {
                   setSelectedLocation(res.location);
                   setObserver(res.location);
@@ -455,7 +467,7 @@ export function HinduPanchangWidget({
       } else if (typeof navigator.permissions !== 'undefined' && navigator.permissions.query) {
         navigator.permissions.query({ name: 'geolocation' }).then((status) => {
           if (status.state === 'granted') {
-            requestGpsLocation().then((res) => {
+            requestOfflineGpsLocation().then((res) => {
               if (res.success && res.location) {
                 setSelectedLocation(res.location);
                 setObserver(res.location);
@@ -735,6 +747,7 @@ export function HinduPanchangWidget({
   useEffect(() => {
     return () => {
       if (shareToastTimeoutRef.current) clearTimeout(shareToastTimeoutRef.current);
+      if (gpsErrorTimerRef.current) clearTimeout(gpsErrorTimerRef.current);
     };
   }, []);
 
@@ -816,25 +829,30 @@ export function HinduPanchangWidget({
               </select>
             </div>
 
-            {/* 2. Precision GPS Symbol Button */}
+            {/* 2. Keyless Offline GPS Button */}
             <button
               type="button"
               onClick={async () => {
                 setIsGpsDetecting(true);
+                setGpsErrorNotice(null);
                 try {
-                  const res = await requestGpsLocation();
+                  const res = await requestOfflineGpsLocation();
                   if (res.success && res.location) {
                     setSelectedLocation(res.location);
                     setObserver(res.location);
                     setLocationSource('gps');
+                  } else if (res.errorMessage) {
+                    setGpsErrorNotice(res.errorMessage);
+                    if (gpsErrorTimerRef.current) clearTimeout(gpsErrorTimerRef.current);
+                    gpsErrorTimerRef.current = setTimeout(() => setGpsErrorNotice(null), 5000);
                   }
                 } finally {
                   setIsGpsDetecting(false);
                 }
               }}
-              title={locationSource === 'gps' ? t('gpsActive') : t('useGps')}
-              aria-label={locationSource === 'gps' ? t('gpsActive') : t('useGps')}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-sm shrink-0 active:scale-95 ${
+              title={locationSource === 'gps' ? t('gpsActive') : 'Use My Location (Offline GPS)'}
+              aria-label={locationSource === 'gps' ? t('gpsActive') : 'Use My Location'}
+              className={`h-11 min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-sm shrink-0 active:scale-95 ${
                 locationSource === 'gps'
                   ? 'bg-gradient-to-r from-emerald-950 to-teal-950 text-emerald-300 border border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
                   : 'bg-slate-900/90 hover:bg-slate-800/90 text-amber-300 hover:text-white border border-amber-500/25 hover:border-amber-400'
@@ -844,9 +862,35 @@ export function HinduPanchangWidget({
                 size={16} 
                 className={isGpsDetecting ? 'animate-spin text-amber-400' : (locationSource === 'gps' ? 'text-emerald-400 fill-emerald-400' : 'text-amber-400')} 
               />
+              <span className="hidden lg:inline whitespace-nowrap">
+                {isGpsDetecting ? t('detectingGps') : locationSource === 'gps' ? t('gpsActive') : 'Use My Location'}
+              </span>
             </button>
 
-            {/* 3. WhatsApp Share Symbol Button */}
+            {/* 3. WhatsApp Share Symbol Button & 1080x1080 PNG Share Card Button */}
+            <SharePanchangCardButton
+              compact
+              payload={{
+                cityName: selectedLocation.name,
+                isoDate: selectedDateYyyyMmDd,
+                displayDate: `${gregorianDayNumber} ${gregorianMonthYear}`,
+                weekday: translateTerm(panchang.dayOfWeekName, language),
+                tithiName: shortenedTithi,
+                tithiEnds: currentTithiEndTime,
+                nakshatra: translateTerm(panchang.nakshatra.name, language),
+                masa: localizedMasa,
+                sunrise: panchang.sunrise,
+                sunset: panchang.sunset,
+                rahuKaal: panchang.muhurats?.rahuKaal
+                  ? `${panchang.muhurats.rahuKaal.start} – ${panchang.muhurats.rahuKaal.end}`
+                  : '—',
+                abhijitMuhurat: panchang.muhurats?.abhijitMuhurat
+                  ? `${panchang.muhurats.abhijitMuhurat.start} – ${panchang.muhurats.abhijitMuhurat.end}`
+                  : 'None Today',
+                lang: language,
+              }}
+            />
+
             <div className="relative inline-flex items-center shrink-0">
               <button
                 type="button"
@@ -904,6 +948,24 @@ export function HinduPanchangWidget({
             {!hideHeaderInstallButton && <PWAInstallButton />}
           </div>
         </div>
+
+        {gpsErrorNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-2.5 px-3.5 py-2 rounded-xl bg-amber-950/75 border border-amber-500/35 text-amber-200 text-xs flex items-center justify-between gap-2 relative z-20"
+          >
+            <span>{gpsErrorNotice}</span>
+            <button
+              type="button"
+              onClick={() => setGpsErrorNotice(null)}
+              aria-label="Dismiss location notice"
+              className="text-amber-300 hover:text-white font-bold px-1.5"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* ── Main Top 3-Card Row (Compact Above-The-Fold Layout) ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-2.5 relative z-10">

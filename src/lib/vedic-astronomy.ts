@@ -1239,20 +1239,19 @@ export function getLunarMonthDetails(targetDate: Date): {
   // Approximate Solar Rashi index (0 = Mesha / Aries, ... 11 = Meena / Pisces)
   const suryaRashiIndex = Math.floor(sunSidereal / 30);
 
-  // Find the preceding Amavasya (New Moon, elongation = 0)
-  // Scan backwards up to 35 days in 6-hour steps
+  // Find exact preceding Amavasya (New Moon, elongation crosses 0 deg) using bracketed sign flip
   let prevNmJd = currentJd;
+  const wrapSigned180 = (deg: number) => (deg > 180 ? deg - 360 : deg);
   for (let d = 0; d <= 35; d += 0.25) {
-    const jd = currentJd - d;
-    const el = getElongationAngle(jd);
-    if (el > 340 || el < 20) {
-      // Bracket New Moon
-      let low = jd - 0.25, high = jd + 0.25;
-      for (let i = 0; i < 20; i++) {
+    const jdHi = currentJd - d;
+    const jdLo = jdHi - 0.25;
+    const elLo = wrapSigned180(getElongationAngle(jdLo));
+    const elHi = wrapSigned180(getElongationAngle(jdHi));
+    if (elLo <= 0 && elHi >= 0 && Math.abs(elHi - elLo) < 60) {
+      let low = jdLo, high = jdHi;
+      for (let i = 0; i < 24; i++) {
         const mid = (low + high) / 2;
-        let diff = getElongationAngle(mid);
-        if (diff > 180) diff -= 360;
-        if (diff < 0) low = mid;
+        if (wrapSigned180(getElongationAngle(mid)) < 0) low = mid;
         else high = mid;
       }
       prevNmJd = (low + high) / 2;
@@ -1260,18 +1259,20 @@ export function getLunarMonthDetails(targetDate: Date): {
     }
   }
 
-  // Find the following Amavasya (New Moon)
+  // Find exact following Amavasya (New Moon) strictly after prevNmJd
   let nextNmJd = currentJd;
-  for (let d = 0; d <= 35; d += 0.25) {
-    const jd = currentJd + d;
-    const el = getElongationAngle(jd);
-    if (el > 340 || el < 20) {
-      let low = jd - 0.25, high = jd + 0.25;
-      for (let i = 0; i < 20; i++) {
+  const startFwd = Math.max(0.25, (prevNmJd + 0.05) - currentJd);
+  for (let d = startFwd; d <= 35; d += 0.25) {
+    const jdLo = currentJd + d - 0.25;
+    const jdHi = currentJd + d;
+    if (jdLo <= prevNmJd + 1.0) continue;
+    const elLo = wrapSigned180(getElongationAngle(jdLo));
+    const elHi = wrapSigned180(getElongationAngle(jdHi));
+    if (elLo <= 0 && elHi >= 0 && Math.abs(elHi - elLo) < 60) {
+      let low = jdLo, high = jdHi;
+      for (let i = 0; i < 24; i++) {
         const mid = (low + high) / 2;
-        let diff = getElongationAngle(mid);
-        if (diff > 180) diff -= 360;
-        if (diff < 0) low = mid;
+        if (wrapSigned180(getElongationAngle(mid)) < 0) low = mid;
         else high = mid;
       }
       nextNmJd = (low + high) / 2;
@@ -1288,9 +1289,8 @@ export function getLunarMonthDetails(targetDate: Date): {
   const isAdhika = r1 === r2;
 
   // Canonical Masa name: derived from the solar ingress (Sankranti) occurring during this lunation.
-  // When Sun enters Mesha (Rashi 0), the month is Chaitra (Index 0).
-  // (Siddhanta Shiromani: "मेषादिस्थे सवितरि यो यो मासः प्रपूर्यते चान्द्रः। चैत्राद्यः स विज्ञेयः")
-  const amantaMonthIndex = r2 % 12;
+  // In an Adhika Masa (no Sankranti between New Moons, r1 === r2), Dharmashastra assigns the name of the upcoming Sankranti month (r2 + 1).
+  const amantaMonthIndex = (isAdhika ? r2 + 1 : r2) % 12;
   const baseMonth = HINDU_MONTHS[amantaMonthIndex];
   const amantaMonth = isAdhika ? `Adhika ${baseMonth}` : baseMonth;
 

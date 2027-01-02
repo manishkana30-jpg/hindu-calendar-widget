@@ -30,6 +30,13 @@ export const metadata: Metadata = {
   description: CALENDAR_DESCRIPTION,
   alternates: {
     canonical: 'https://dailytithi.com/calendar',
+    languages: {
+      en: 'https://dailytithi.com/calendar',
+      hi: 'https://dailytithi.com/hi/calendar',
+      mr: 'https://dailytithi.com/mr/calendar',
+      gu: 'https://dailytithi.com/gu/calendar',
+      'x-default': 'https://dailytithi.com/calendar',
+    },
   },
   openGraph: {
     type: 'website',

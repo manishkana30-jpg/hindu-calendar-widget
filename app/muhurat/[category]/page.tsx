@@ -63,6 +63,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ],
     alternates: {
       canonical: canonicalUrl,
+      languages: {
+        en: canonicalUrl,
+        hi: `https://dailytithi.com/hi/muhurat/${muhurat.slug}`,
+        mr: `https://dailytithi.com/mr/muhurat/${muhurat.slug}`,
+        gu: `https://dailytithi.com/gu/muhurat/${muhurat.slug}`,
+        'x-default': canonicalUrl,
+      },
     },
     openGraph: {
       type: 'article',

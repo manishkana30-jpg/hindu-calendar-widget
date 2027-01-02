@@ -3,6 +3,7 @@ import { TOP_CITIES } from '@/src/lib/constants/cities';
 import { CITIES } from '@/src/lib/cities';
 import { VRAT_DEFINITIONS } from '@/src/lib/vrat-data';
 import { MUHURAT_CATEGORIES } from '@/src/lib/muhurat-data';
+import { FESTIVAL_2027_DEFINITIONS } from '@/src/lib/festival-2027-data';
 
 const METRO_SLUGS = new Set(CITIES.filter((c) => c.isMetro).map((c) => c.slug));
 
@@ -91,5 +92,64 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }))
   );
 
-  return [...staticUrls, ...vratUrls, ...muhuratUrls, ...cityUrls, ...regionalCityUrls];
+  const regionalCoreUrls: MetadataRoute.Sitemap = ['hi', 'mr', 'gu'].flatMap((lang) => {
+    const entries: MetadataRoute.Sitemap = [
+      {
+        url: `${baseUrl}/${lang}/calendar`,
+        lastModified: currentDate,
+        changeFrequency: 'daily',
+        priority: 0.9,
+      },
+      ...Object.values(VRAT_DEFINITIONS).map((vrat) => ({
+        url: `${baseUrl}/${lang}/vrat/${vrat.slug}`,
+        lastModified: currentDate,
+        changeFrequency: 'weekly' as const,
+        priority: 0.8,
+      })),
+      ...Object.values(MUHURAT_CATEGORIES).map((muhurat) => ({
+        url: `${baseUrl}/${lang}/muhurat/${muhurat.slug}`,
+        lastModified: currentDate,
+        changeFrequency: 'monthly' as const,
+        priority: 0.8,
+      })),
+    ];
+    return entries;
+  });
+
+  const festivalUrls: MetadataRoute.Sitemap = [
+    {
+      url: `${baseUrl}/hindu-calendar-2027`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/tools/janma-tithi`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/widget`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    ...FESTIVAL_2027_DEFINITIONS.map((fest) => ({
+      url: `${baseUrl}/festival/${fest.slug}`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    })),
+  ];
+
+  return [
+    ...staticUrls,
+    ...vratUrls,
+    ...muhuratUrls,
+    ...festivalUrls,
+    ...cityUrls,
+    ...regionalCityUrls,
+    ...regionalCoreUrls,
+  ];
 }

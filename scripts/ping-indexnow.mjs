@@ -66,6 +66,9 @@ function collectFallbackCanonicalUrls() {
     `${BASE_URL}/`,
     `${BASE_URL}/calendar`,
     `${BASE_URL}/panchang`,
+    `${BASE_URL}/hindu-calendar-2027`,
+    `${BASE_URL}/tools/janma-tithi`,
+    `${BASE_URL}/widget`,
     `${BASE_URL}/about`,
     `${BASE_URL}/contact`,
     `${BASE_URL}/privacy-policy`,
@@ -73,13 +76,28 @@ function collectFallbackCanonicalUrls() {
   ]);
 
   const vratSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/vrat-data.ts'), 'utf8');
+  const vratSlugs = [];
   for (const m of vratSrc.matchAll(/^\s*'([a-z0-9-]+)':\s*\{\s*\n\s*slug:\s*'\1'/gm)) {
+    vratSlugs.push(m[1]);
     urls.add(`${BASE_URL}/vrat/${m[1]}`);
   }
 
   const muhuratSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/muhurat-data.ts'), 'utf8');
+  const muhuratSlugs = [];
   for (const m of muhuratSrc.matchAll(/^\s*'([a-z0-9-]+)':\s*\{\s*\n\s*slug:\s*'\1'/gm)) {
+    muhuratSlugs.push(m[1]);
     urls.add(`${BASE_URL}/muhurat/${m[1]}`);
+  }
+
+  const festSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/festival-2027-data.ts'), 'utf8');
+  for (const m of festSrc.matchAll(/slug:\s*'([a-z0-9-]+)'/g)) {
+    urls.add(`${BASE_URL}/festival/${m[1]}`);
+  }
+
+  for (const lang of ['hi', 'mr', 'gu']) {
+    urls.add(`${BASE_URL}/${lang}/calendar`);
+    for (const s of vratSlugs) urls.add(`${BASE_URL}/${lang}/vrat/${s}`);
+    for (const m of muhuratSlugs) urls.add(`${BASE_URL}/${lang}/muhurat/${m}`);
   }
 
   const citySrc = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/constants/cities.ts'), 'utf8');

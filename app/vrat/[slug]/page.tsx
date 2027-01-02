@@ -24,6 +24,7 @@ import {
   ScheduleRowBadge,
   ScheduleTableRow,
 } from '@/app/components/ScheduleRowLiveHighlighter';
+import { DownloadIcsButton } from '@/app/components/DownloadIcsButton';
 
 export const revalidate = 3600; // 1 hour ISR revalidation
 
@@ -68,6 +69,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ],
     alternates: {
       canonical: canonicalUrl,
+      languages: {
+        en: canonicalUrl,
+        hi: `https://dailytithi.com/hi/vrat/${vrat.slug}`,
+        mr: `https://dailytithi.com/mr/vrat/${vrat.slug}`,
+        gu: `https://dailytithi.com/gu/vrat/${vrat.slug}`,
+        'x-default': canonicalUrl,
+      },
     },
     openGraph: {
       type: 'article',
@@ -104,6 +112,14 @@ export default async function VratHubPage({ params }: PageProps) {
 
   const upcomingDates = getVratUpcomingDates(vrat.slug);
   const allIsoDates = upcomingDates.map((d) => d.isoDate);
+  const icsEvents = upcomingDates.map((item) => ({
+    uid: `vrat-${vrat.slug}-${item.isoDate}`,
+    isoDate: item.isoDate,
+    summary: `${item.name.replace(/\s*\(2027\)/g, '')} (${item.tithiName})`,
+    description: `${vrat.name}: ${item.tithiName} (Begins: ${item.tithiBegins}, Ends: ${item.tithiEnds}). ${item.paranaTime}. https://dailytithi.com/vrat/${vrat.slug}`,
+    location: 'New Delhi, India (IST)',
+    url: `https://dailytithi.com/vrat/${vrat.slug}`,
+  }));
   const otherVrats = Object.values(VRAT_DEFINITIONS).filter((v) => v.slug !== vrat.slug);
 
   // SEO Schemas
@@ -191,6 +207,15 @@ export default async function VratHubPage({ params }: PageProps) {
           <p className="text-sm sm:text-base text-neutral-300 max-w-3xl leading-relaxed">
             {vrat.description} Complete 2027 schedule for Aaj Ki Tithi observances, exact sunrise Parana fast-breaking windows, and Dharma Shastra canons.
           </p>
+        </div>
+
+        <div className="mb-6 flex justify-center">
+          <DownloadIcsButton
+            events={icsEvents}
+            filename={`dailytithi-${vrat.slug}-2027.ics`}
+            calendarName={`${vrat.name} 2027`}
+            label="Add 2027 Schedule to Calendar (.ics)"
+          />
         </div>
 
         {/* ── Dharma Shastra Canonical Rule Highlight ── */}

@@ -66,10 +66,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     alternates: {
       canonical: canonicalUrl,
       languages: {
-        'en-IN': `https://dailytithi.com/panchang/${city.slug}`,
-        'hi-IN': `https://dailytithi.com/hi/panchang/${city.slug}`,
-        'mr-IN': `https://dailytithi.com/mr/panchang/${city.slug}`,
-        'gu-IN': `https://dailytithi.com/gu/panchang/${city.slug}`,
+        en: `https://dailytithi.com/panchang/${city.slug}`,
+        hi: `https://dailytithi.com/hi/panchang/${city.slug}`,
+        mr: `https://dailytithi.com/mr/panchang/${city.slug}`,
+        gu: `https://dailytithi.com/gu/panchang/${city.slug}`,
         'x-default': `https://dailytithi.com/panchang/${city.slug}`,
       },
     },
